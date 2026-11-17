@@ -1,0 +1,23 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Welcome to Hypegate{% endblock %}
+
+{% block body %}
+    <h1>Welcome to Hypegate</h1>
+
+    {% if app.user %}
+        <p>Logged in as {{ app.user.userIdentifier }}</p>
+        {% if app.user.isVerified %}
+            <p>Your email is verified.</p>
+        {% else %}
+            <p>Your email is not verified yet. Check your inbox for the confirmation link.</p>
+        {% endif %}
+        <p><a href="{{ path('app_logout') }}">Logout</a></p>
+    {% else %}
+        <p>
+            <a href="{{ path('app_login') }}">Login</a>
+            or
+            <a href="{{ path('app_register') }}">Register</a>
+        </p>
+    {% endif %}
+{% endblock %}
