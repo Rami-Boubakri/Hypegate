@@ -10,6 +10,9 @@
     <p>Email: {{ user.email }}</p>
     <p>Phone: {{ user.phone ?: 'Not set' }}</p>
     <p>Email status: {% if user.isVerified %}Verified{% else %}Not verified{% endif %}</p>
+    {% if not user.isVerified %}
+        {{ include('registration/_resend_verification.html.twig') }}
+    {% endif %}
     <p>Member since: {{ user.createdAt|date('F j, Y') }}</p>
 
     <p>

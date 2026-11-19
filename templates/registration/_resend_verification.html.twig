@@ -1,0 +1,4 @@
+<form method="post" action="{{ path('app_verify_resend') }}">
+    <input type="hidden" name="_token" value="{{ csrf_token('resend_verification') }}">
+    <button type="submit">Resend verification email</button>
+</form>

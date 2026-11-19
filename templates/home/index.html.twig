@@ -11,6 +11,7 @@
             <p>Your email is verified.</p>
         {% else %}
             <p>Your email is not verified yet. Check your inbox for the confirmation link.</p>
+            {{ include('registration/_resend_verification.html.twig') }}
         {% endif %}
         <p>
             <a href="{{ path('app_profile') }}">My profile</a>
