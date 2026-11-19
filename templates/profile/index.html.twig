@@ -1,0 +1,22 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}My profile{% endblock %}
+
+{% block body %}
+    <h1>My profile</h1>
+
+    <p>First name: {{ user.firstName }}</p>
+    <p>Last name: {{ user.lastName }}</p>
+    <p>Email: {{ user.email }}</p>
+    <p>Phone: {{ user.phone ?: 'Not set' }}</p>
+    <p>Email status: {% if user.isVerified %}Verified{% else %}Not verified{% endif %}</p>
+    <p>Member since: {{ user.createdAt|date('F j, Y') }}</p>
+
+    <p>
+        <a href="{{ path('app_profile_edit') }}">Edit profile</a>
+        |
+        <a href="{{ path('app_profile_change_password') }}">Change password</a>
+        |
+        <a href="{{ path('app_home') }}">Back to home</a>
+    </p>
+{% endblock %}
