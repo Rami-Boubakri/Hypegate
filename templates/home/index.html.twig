@@ -12,7 +12,11 @@
         {% else %}
             <p>Your email is not verified yet. Check your inbox for the confirmation link.</p>
         {% endif %}
-        <p><a href="{{ path('app_logout') }}">Logout</a></p>
+        <p>
+            <a href="{{ path('app_profile') }}">My profile</a>
+            |
+            <a href="{{ path('app_logout') }}">Logout</a>
+        </p>
     {% else %}
         <p>
             <a href="{{ path('app_login') }}">Login</a>
