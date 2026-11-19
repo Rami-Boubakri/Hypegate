@@ -17,17 +17,21 @@ class Venue
 
     #[ORM\Column(length: 150)]
     #[Assert\NotBlank]
+    #[Assert\Length(max: 150)]
     private ?string $name = null;
 
     #[ORM\Column(length: 255)]
     #[Assert\NotBlank]
+    #[Assert\Length(max: 255)]
     private ?string $address = null;
 
     #[ORM\Column(length: 100)]
     #[Assert\NotBlank]
+    #[Assert\Length(max: 100)]
     private ?string $city = null;
 
     #[ORM\Column]
+    #[Assert\NotNull(message: 'Please enter the venue capacity.')]
     #[Assert\Positive]
     private ?int $capacity = null;
 
