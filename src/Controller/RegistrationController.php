@@ -6,12 +6,11 @@ use App\Entity\User;
 use App\Form\RegistrationFormType;
 use App\Security\EmailVerifier;
 use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\Mime\Address;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
+use Symfony\Component\RateLimiter\RateLimiterFactory;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use SymfonyCasts\Bundle\VerifyEmail\Exception\VerifyEmailExceptionInterface;
@@ -44,13 +43,9 @@ class RegistrationController extends AbstractController
             $entityManager->flush();
 
             // generate a signed url and email it to the user
-            $this->emailVerifier->sendEmailConfirmation('app_verify_email', $user,
-                (new TemplatedEmail())
-                    ->from(new Address('no-reply@hypegate.local', 'Hypegate'))
-                    ->to((string) $user->getEmail())
-                    ->subject('Please Confirm your Email')
-                    ->htmlTemplate('registration/confirmation_email.html.twig')
-            );
+            $this->emailVerifier->sendRegistrationConfirmation($user);
+
+            // do anything else you need here, like send an email
 
             return $this->redirectToRoute('app_login');
         }
@@ -77,6 +72,38 @@ class RegistrationController extends AbstractController
         }
 
         $this->addFlash('success', 'Your email address has been verified.');
+
+        return $this->redirectToRoute('app_home');
+    }
+
+    #[Route('/verify/resend', name: 'app_verify_resend', methods: ['POST'])]
+    public function resendVerification(Request $request, RateLimiterFactory $verificationResendLimiter): Response
+    {
+        $this->denyAccessUnlessGranted('IS_AUTHENTICATED');
+
+        if (!$this->isCsrfTokenValid('resend_verification', $request->request->getString('_token'))) {
+            throw $this->createAccessDeniedException('Invalid CSRF token.');
+        }
+
+        /** @var User $user */
+        $user = $this->getUser();
+
+        if ($user->isVerified()) {
+            $this->addFlash('info', 'Your email is already verified.');
+
+            return $this->redirectToRoute('app_home');
+        }
+
+        $limiter = $verificationResendLimiter->create((string) $user->getId());
+        if (!$limiter->consume()->isAccepted()) {
+            $this->addFlash('warning', 'Too many verification emails requested. Please try again later.');
+
+            return $this->redirectToRoute('app_home');
+        }
+
+        $this->emailVerifier->sendRegistrationConfirmation($user);
+
+        $this->addFlash('success', 'A new verification email has been sent.');
 
         return $this->redirectToRoute('app_home');
     }
