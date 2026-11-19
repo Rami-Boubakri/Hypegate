@@ -1,0 +1,23 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Edit profile{% endblock %}
+
+{% block body %}
+    <h1>Edit profile</h1>
+
+    {{ form_errors(profileForm) }}
+
+    {{ form_start(profileForm) }}
+        {{ form_row(profileForm.firstName) }}
+        {{ form_row(profileForm.lastName) }}
+        {{ form_row(profileForm.phone) }}
+
+        <button type="submit">Save changes</button>
+    {{ form_end(profileForm) }}
+
+    <p>
+        <a href="{{ path('app_profile') }}">Back to profile</a>
+        |
+        <a href="{{ path('app_home') }}">Back to home</a>
+    </p>
+{% endblock %}

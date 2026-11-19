@@ -13,6 +13,8 @@
     <p>Member since: {{ user.createdAt|date('F j, Y') }}</p>
 
     <p>
+        <a href="{{ path('app_profile_edit') }}">Edit profile</a>
+        |
         <a href="{{ path('app_home') }}">Back to home</a>
     </p>
 {% endblock %}
