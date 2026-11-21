@@ -33,6 +33,12 @@ class Event
     #[Assert\NotBlank]
     private ?string $description = null;
 
+    // Price in millimes. Zero represents a free event.
+    #[ORM\Column]
+    #[Assert\NotNull]
+    #[Assert\PositiveOrZero]
+    private ?int $price = null;
+
     #[ORM\Column(length: 255)]
     #[Assert\Length(max: 255)]
     private ?string $posterFilename = null;
@@ -105,6 +111,18 @@ class Event
     public function setDescription(string $description): static
     {
         $this->description = $description;
+
+        return $this;
+    }
+
+    public function getPrice(): ?int
+    {
+        return $this->price;
+    }
+
+    public function setPrice(int $price): static
+    {
+        $this->price = $price;
 
         return $this;
     }
