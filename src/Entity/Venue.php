@@ -3,6 +3,8 @@
 namespace App\Entity;
 
 use App\Repository\VenueRepository;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Validator\Constraints as Assert;
 
@@ -34,6 +36,17 @@ class Venue
     #[Assert\NotNull(message: 'Please enter the venue capacity.')]
     #[Assert\Positive]
     private ?int $capacity = null;
+
+    /**
+     * @var Collection<int, Event>
+     */
+    #[ORM\OneToMany(targetEntity: Event::class, mappedBy: 'venue')]
+    private Collection $events;
+
+    public function __construct()
+    {
+        $this->events = new ArrayCollection();
+    }
 
     public function getId(): ?int
     {
@@ -84,6 +97,36 @@ class Venue
     public function setCapacity(int $capacity): static
     {
         $this->capacity = $capacity;
+
+        return $this;
+    }
+
+    /**
+     * @return Collection<int, Event>
+     */
+    public function getEvents(): Collection
+    {
+        return $this->events;
+    }
+
+    public function addEven(Event $even): static
+    {
+        if (!$this->events->contains($even)) {
+            $this->events->add($even);
+            $even->setVenue($this);
+        }
+
+        return $this;
+    }
+
+    public function removeEven(Event $even): static
+    {
+        if ($this->events->removeElement($even)) {
+            // set the owning side to null (unless already changed)
+            if ($even->getVenue() === $this) {
+                $even->setVenue(null);
+            }
+        }
 
         return $this;
     }
