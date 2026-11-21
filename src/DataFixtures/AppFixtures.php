@@ -1,0 +1,222 @@
+<?php
+
+namespace App\DataFixtures;
+
+use App\Entity\Category;
+use App\Entity\Event;
+use App\Entity\User;
+use App\Entity\Venue;
+use App\Enum\EventStatus;
+use Doctrine\Bundle\FixturesBundle\Fixture;
+use Doctrine\Persistence\ObjectManager;
+use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
+
+/**
+ * Development fixtures for Hypegate.
+ *
+ * `symfony console doctrine:fixtures:load` purges the database first, then
+ * reloads everything in this class, including the fake test users. That is
+ * the recommended way to reset catalogue data. Use `--append` only if you
+ * need to keep existing rows; it will fail if the unique emails or slugs
+ * already exist.
+ */
+class AppFixtures extends Fixture
+{
+    public const TEST_PASSWORD = 'Hypegate#Test2026!';
+
+    public function __construct(private UserPasswordHasherInterface $passwordHasher)
+    {
+    }
+
+    public function load(ObjectManager $manager): void
+    {
+        $this->loadUsers($manager);
+        $categories = $this->loadCategories($manager);
+        $venues = $this->loadVenues($manager);
+        $this->loadEvents($manager, $categories, $venues);
+
+        $manager->flush();
+    }
+
+    private function loadUsers(ObjectManager $manager): void
+    {
+        $users = [
+            ['john.doe@example.com', 'John', 'Doe', '+216 20 000 000'],
+            ['jane.doe@example.com', 'Jane', 'Doe', '+216 20 000 001'],
+            ['alice.smith@example.com', 'Alice', 'Smith', '+216 20 000 002'],
+        ];
+
+        foreach ($users as [$email, $firstName, $lastName, $phone]) {
+            $user = new User();
+            $user->setEmail($email);
+            $user->setFirstName($firstName);
+            $user->setLastName($lastName);
+            $user->setPhone($phone);
+            $user->setPassword($this->passwordHasher->hashPassword($user, self::TEST_PASSWORD));
+            $user->setIsVerified(true);
+            $manager->persist($user);
+        }
+    }
+
+    /**
+     * @return array<string, Category>
+     */
+    private function loadCategories(ObjectManager $manager): array
+    {
+        $definitions = [
+            'music' => ['Music', 'Concerts, festivals and live performances.'],
+            'tech' => ['Tech', 'Meetups, workshops and conferences for developers.'],
+            'sports' => ['Sports', 'Matches, races and recreational sport events.'],
+        ];
+
+        $categories = [];
+        foreach ($definitions as $slug => [$name, $description]) {
+            $category = new Category();
+            $category->setName($name);
+            $category->setSlug($slug);
+            $category->setDescription($description);
+            $manager->persist($category);
+            $categories[$slug] = $category;
+        }
+
+        return $categories;
+    }
+
+    /**
+     * @return array<string, Venue>
+     */
+    private function loadVenues(ObjectManager $manager): array
+    {
+        $definitions = [
+            'medina-hall' => ['Medina Concert Hall', '12 Avenue de la Kasbah', 'Tunis', 800],
+            'lakeside-stage' => ['Carthage Lakeside Stage', '5 Rue du Lac', 'Tunis', 1200],
+            'sousse-centre' => ['Sousse Convention Centre', '20 Boulevard du 14 Janvier', 'Sousse', 600],
+            'olive-theatre' => ['Olive Garden Theatre', '3 Place des Orangers', 'Sousse', 400],
+            'sfax-hall' => ['Sfax Olympic Hall', "8 Route de l'Aeroport", 'Sfax', 5000],
+        ];
+
+        $venues = [];
+        foreach ($definitions as $key => [$name, $address, $city, $capacity]) {
+            $venue = new Venue();
+            $venue->setName($name);
+            $venue->setAddress($address);
+            $venue->setCity($city);
+            $venue->setCapacity($capacity);
+            $manager->persist($venue);
+            $venues[$key] = $venue;
+        }
+
+        return $venues;
+    }
+
+    /**
+     * @param array<string, Category> $categories
+     * @param array<string, Venue>    $venues
+     */
+    private function loadEvents(ObjectManager $manager, array $categories, array $venues): void
+    {
+        $now = new \DateTimeImmutable('now');
+        $poster = 'placeholder.jpg';
+
+        // 12 published upcoming events (more than one page at 9 per page).
+        $publishedUpcoming = [
+            ['Web Dev Meetup', 'web-dev-meetup', 'A free evening of talks about modern web development.', 0, 'tech', 'medina-hall', '+5 days', '+5 days 3 hours'],
+            ['Morning Yoga in the Park', 'morning-yoga-in-the-park', 'An open-air yoga session for every level.', 0, 'sports', 'lakeside-stage', '+3 days', '+3 days 2 hours'],
+            ['Startup Pitch Night', 'startup-pitch-night', 'Local founders pitch new products to a live audience.', 5000, 'tech', 'medina-hall', '+7 days', '+7 days 4 hours'],
+            ['Sunday Football Cup', 'sunday-football-cup', 'An amateur football tournament on the Olympic pitch.', 10000, 'sports', 'sfax-hall', '+8 days', '+8 days 8 hours'],
+            ['Tunis Jazz Night', 'tunis-jazz-night', 'An evening of jazz with local and visiting musicians.', 25000, 'music', 'medina-hall', '+10 days', '+10 days 4 hours'],
+            ['PHP Symfony Day', 'php-symfony-day', 'Workshops and talks about building apps with Symfony.', 30000, 'tech', 'sousse-centre', '+12 days', '+12 days 8 hours'],
+            ['Open Source Hack Night', 'open-source-hack-night', 'A free community hack night for open-source projects.', 0, 'tech', 'sfax-hall', '+14 days', '+14 days 6 hours'],
+            ['Indie Folk Evening', 'indie-folk-evening', 'A relaxed folk concert in a small theatre.', 15000, 'music', 'olive-theatre', '+15 days', '+15 days 3 hours'],
+            ['Coastal Run Series', 'coastal-run-series', 'A 10 kilometre run along the Sousse seafront.', 20000, 'sports', 'sousse-centre', '+18 days', '+18 days 5 hours'],
+            ['Cloud Workshop', 'cloud-workshop', 'A hands-on workshop on deploying applications to the cloud.', 40000, 'tech', 'sfax-hall', '+20 days', '+20 days 8 hours'],
+            ['Acoustic Coffeehouse', 'acoustic-coffeehouse', 'Unplugged performances in an intimate setting.', 8000, 'music', 'lakeside-stage', '+25 days', '+25 days 3 hours'],
+            ['Electronic Beats Festival', 'electronic-beats-festival', 'A full-day electronic music festival.', 55000, 'music', 'sfax-hall', '+30 days', '+31 days'],
+        ];
+
+        foreach ($publishedUpcoming as [$title, $slug, $description, $price, $category, $venue, $start, $end]) {
+            $event = $this->makeEvent(
+                $title,
+                $slug,
+                $description,
+                $price,
+                $poster,
+                $now->modify($start),
+                $now->modify($end),
+                EventStatus::Published,
+                $categories[$category],
+                $venues[$venue],
+            );
+            $manager->persist($event);
+        }
+
+        // Published but already over: must not appear in the public list.
+        $manager->persist($this->makeEvent(
+            'Last Summer Jazz',
+            'last-summer-jazz',
+            'A jazz concert that already took place last month.',
+            20000,
+            $poster,
+            $now->modify('-40 days'),
+            $now->modify('-40 days 4 hours'),
+            EventStatus::Published,
+            $categories['music'],
+            $venues['medina-hall'],
+        ));
+
+        // Draft: 404 on the public show page, hidden from the list.
+        $manager->persist($this->makeEvent(
+            'Secret Album Launch',
+            'secret-album-launch',
+            'A draft event that is not ready for the public catalogue.',
+            30000,
+            $poster,
+            $now->modify('+40 days'),
+            $now->modify('+40 days 3 hours'),
+            EventStatus::Draft,
+            $categories['music'],
+            $venues['olive-theatre'],
+        ));
+
+        // Cancelled: 404 on the public show page, hidden from the list.
+        $manager->persist($this->makeEvent(
+            'Cancelled Championship Final',
+            'cancelled-championship-final',
+            'This championship final has been cancelled.',
+            45000,
+            $poster,
+            $now->modify('+9 days'),
+            $now->modify('+9 days 5 hours'),
+            EventStatus::Cancelled,
+            $categories['sports'],
+            $venues['sfax-hall'],
+        ));
+    }
+
+    private function makeEvent(
+        string $title,
+        string $slug,
+        string $description,
+        int $price,
+        string $posterFilename,
+        \DateTimeImmutable $startAt,
+        \DateTimeImmutable $endAt,
+        EventStatus $status,
+        Category $category,
+        Venue $venue,
+    ): Event {
+        $event = new Event();
+        $event->setTitle($title);
+        $event->setSlug($slug);
+        $event->setDescription($description);
+        $event->setPrice($price);
+        $event->setPosterFilename($posterFilename);
+        $event->setStartAt($startAt);
+        $event->setEndAt($endAt);
+        $event->setStatus($status);
+        $event->setCategory($category);
+        $event->setVenue($venue);
+
+        return $event;
+    }
+}

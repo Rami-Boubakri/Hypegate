@@ -14,12 +14,16 @@
             {{ include('registration/_resend_verification.html.twig') }}
         {% endif %}
         <p>
+            <a href="{{ path('app_event_index') }}">Events</a>
+            |
             <a href="{{ path('app_profile') }}">My profile</a>
             |
             <a href="{{ path('app_logout') }}">Logout</a>
         </p>
     {% else %}
         <p>
+            <a href="{{ path('app_event_index') }}">Events</a>
+            |
             <a href="{{ path('app_login') }}">Login</a>
             or
             <a href="{{ path('app_register') }}">Register</a>

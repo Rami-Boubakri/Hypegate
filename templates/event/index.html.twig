@@ -1,0 +1,50 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Events{% endblock %}
+
+{% block body %}
+    <h1>Events</h1>
+
+    {{ form_start(searchForm) }}
+        {{ form_row(searchForm.q) }}
+        {{ form_row(searchForm.category) }}
+        {{ form_row(searchForm.city) }}
+        {{ form_row(searchForm.from) }}
+        {{ form_row(searchForm.to) }}
+        <button type="submit">Search</button>
+    {{ form_end(searchForm) }}
+
+    {% if events|length == 0 %}
+        <p>No events found.</p>
+        {% if page > 1 %}
+            <p><a href="{{ path('app_event_index', app.request.query.all|merge({page: 1})) }}">Back to first page</a></p>
+        {% endif %}
+    {% else %}
+        <p>{{ total }} event{% if total != 1 %}s{% endif %} found.</p>
+        <ul>
+            {% for event in events %}
+                <li>
+                    <a href="{{ path('app_event_show', {slug: event.slug}) }}">{{ event.title }}</a>
+                    — {{ event.category.name }}
+                    — {{ event.venue.name }}, {{ event.venue.city }}
+                    — {{ event.startAt|date('Y-m-d H:i') }}
+                    — {{ event.price|price }}
+                </li>
+            {% endfor %}
+        </ul>
+
+        {% if pageCount > 1 %}
+            <nav>
+                {% if page > 1 %}
+                    <a href="{{ path('app_event_index', app.request.query.all|merge({page: page - 1})) }}">Previous</a>
+                {% endif %}
+                <span>Page {{ page }} of {{ pageCount }}</span>
+                {% if page < pageCount %}
+                    <a href="{{ path('app_event_index', app.request.query.all|merge({page: page + 1})) }}">Next</a>
+                {% endif %}
+            </nav>
+        {% endif %}
+    {% endif %}
+
+    <p><a href="{{ path('app_home') }}">Back to home</a></p>
+{% endblock %}
