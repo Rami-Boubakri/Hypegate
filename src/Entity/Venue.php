@@ -109,23 +109,20 @@ class Venue
         return $this->events;
     }
 
-    public function addEven(Event $even): static
+    public function addEvent(Event $event): static
     {
-        if (!$this->events->contains($even)) {
-            $this->events->add($even);
-            $even->setVenue($this);
+        if (!$this->events->contains($event)) {
+            $this->events->add($event);
+            $event->setVenue($this);
         }
 
         return $this;
     }
 
-    public function removeEven(Event $even): static
+    public function removeEvent(Event $event): static
     {
-        if ($this->events->removeElement($even)) {
-            // set the owning side to null (unless already changed)
-            if ($even->getVenue() === $this) {
-                $even->setVenue(null);
-            }
+        if ($this->events->removeElement($event) && $event->getVenue() === $this) {
+            $event->setVenue(null);
         }
 
         return $this;
