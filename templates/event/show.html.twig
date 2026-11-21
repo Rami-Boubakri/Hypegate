@@ -1,0 +1,25 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ event.title }}{% endblock %}
+
+{% block body %}
+    <h1>{{ event.title }}</h1>
+
+    {% if event.posterFilename %}
+        <p>
+            <img src="{{ asset('uploads/posters/' ~ event.posterFilename) }}" alt="{{ event.title }}">
+        </p>
+    {% endif %}
+
+    <p>{{ event.description }}</p>
+
+    <ul>
+        <li>Category: {{ event.category.name }}</li>
+        <li>Venue: {{ event.venue.name }}, {{ event.venue.address }}, {{ event.venue.city }}</li>
+        <li>Starts: {{ event.startAt|date('Y-m-d H:i') }}</li>
+        <li>Ends: {{ event.endAt|date('Y-m-d H:i') }}</li>
+        <li>Price: {{ event.price|price }}</li>
+    </ul>
+
+    <p><a href="{{ path('app_event_index') }}">Back to events</a></p>
+{% endblock %}
