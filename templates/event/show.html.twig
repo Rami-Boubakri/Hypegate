@@ -21,5 +21,19 @@
         <li>Price: {{ event.price|price }}</li>
     </ul>
 
+    {% if event.endAt > date() %}
+        {% if app.user %}
+            <form method="post" action="{{ path('app_cart_add', {id: event.id}) }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('cart_add_' ~ event.id) }}">
+                <label for="quantity">Tickets</label>
+                <input type="number" id="quantity" name="quantity" value="1" min="1" max="{{ constant('App\\Service\\CartService::MAX_QUANTITY') }}" required>
+                <button type="submit">Add to cart</button>
+            </form>
+            <p><a href="{{ path('app_cart_index') }}">View my cart</a></p>
+        {% else %}
+            <p><a href="{{ path('app_login') }}">Log in</a> to add this event to your cart.</p>
+        {% endif %}
+    {% endif %}
+
     <p><a href="{{ path('app_event_index') }}">Back to events</a></p>
 {% endblock %}
