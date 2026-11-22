@@ -86,4 +86,48 @@ class EventRepository extends ServiceEntityRepository
             ->getQuery()
             ->getOneOrNullResult();
     }
+
+    /**
+     * One event that can be put in the cart: published and not yet ended.
+     * Same visibility rule as the public catalogue list.
+     */
+    public function findPublishedUpcomingById(int $id): ?Event
+    {
+        return $this->createQueryBuilder('e')
+            ->andWhere('e.id = :id')
+            ->andWhere('e.status = :status')
+            ->andWhere('e.endAt >= :now')
+            ->setParameter('id', $id)
+            ->setParameter('status', EventStatus::Published)
+            ->setParameter('now', new \DateTimeImmutable())
+            ->getQuery()
+            ->getOneOrNullResult();
+    }
+
+    /**
+     * All cart events in a single query (no N+1), with category and venue.
+     * Ids that are unknown, unpublished or past are simply not returned.
+     *
+     * @param list<int> $ids
+     *
+     * @return array<int, Event> indexed by event id
+     */
+    public function findPublishedUpcomingByIds(array $ids): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+
+        return $this->createQueryBuilder('e', 'e.id')
+            ->innerJoin('e.category', 'c')->addSelect('c')
+            ->innerJoin('e.venue', 'v')->addSelect('v')
+            ->andWhere('e.id IN (:ids)')
+            ->andWhere('e.status = :status')
+            ->andWhere('e.endAt >= :now')
+            ->setParameter('ids', $ids)
+            ->setParameter('status', EventStatus::Published)
+            ->setParameter('now', new \DateTimeImmutable())
+            ->getQuery()
+            ->getResult();
+    }
 }
