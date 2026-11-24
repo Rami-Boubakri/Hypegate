@@ -1,0 +1,53 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}My reservations{% endblock %}
+
+{% block body %}
+    <h1>My reservations</h1>
+
+    {% if reservations is empty %}
+        <p>You have no reservations yet.</p>
+        <p><a href="{{ path('app_event_index') }}">Browse events</a></p>
+    {% else %}
+        {% for reservation in reservations %}
+            <section>
+                <h2>{{ reservation.reference }}</h2>
+                <p>
+                    Booked on {{ reservation.createdAt|date('Y-m-d H:i') }}
+                    — Status: {{ reservation.status.name }}
+                    — {{ reservation.ticketCount }} ticket{% if reservation.ticketCount != 1 %}s{% endif %}
+                </p>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Event</th>
+                            <th>Date</th>
+                            <th>Unit price</th>
+                            <th>Quantity</th>
+                            <th>Subtotal</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in reservation.items %}
+                            <tr>
+                                <td>{{ item.event.title }}</td>
+                                <td>{{ item.event.startAt|date('Y-m-d H:i') }}</td>
+                                <td>{{ item.unitPrice|price }}</td>
+                                <td>{{ item.quantity }}</td>
+                                <td>{{ item.subtotal|price }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <th colspan="4">Total</th>
+                            <th>{{ reservation.totalAmount|price }}</th>
+                        </tr>
+                    </tfoot>
+                </table>
+            </section>
+        {% endfor %}
+    {% endif %}
+
+    <p><a href="{{ path('app_home') }}">Back to home</a></p>
+{% endblock %}

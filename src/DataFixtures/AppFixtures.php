@@ -4,9 +4,12 @@ namespace App\DataFixtures;
 
 use App\Entity\Category;
 use App\Entity\Event;
+use App\Entity\Reservation;
+use App\Entity\ReservationItem;
 use App\Entity\User;
 use App\Entity\Venue;
 use App\Enum\EventStatus;
+use App\Enum\ReservationStatus;
 use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Persistence\ObjectManager;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
@@ -30,32 +33,42 @@ class AppFixtures extends Fixture
 
     public function load(ObjectManager $manager): void
     {
-        $this->loadUsers($manager);
+        $users = $this->loadUsers($manager);
         $categories = $this->loadCategories($manager);
         $venues = $this->loadVenues($manager);
-        $this->loadEvents($manager, $categories, $venues);
+        $events = $this->loadEvents($manager, $categories, $venues);
+        $this->loadReservations($manager, $users, $events);
 
         $manager->flush();
     }
 
-    private function loadUsers(ObjectManager $manager): void
+    /**
+     * @return array<string, User> indexed by email
+     */
+    private function loadUsers(ObjectManager $manager): array
     {
-        $users = [
-            ['john.doe@example.com', 'John', 'Doe', '+216 20 000 000'],
-            ['jane.doe@example.com', 'Jane', 'Doe', '+216 20 000 001'],
-            ['alice.smith@example.com', 'Alice', 'Smith', '+216 20 000 002'],
+        $definitions = [
+            ['john.doe@example.com', 'John', 'Doe', '+216 20 000 000', true],
+            ['jane.doe@example.com', 'Jane', 'Doe', '+216 20 000 001', true],
+            ['alice.smith@example.com', 'Alice', 'Smith', '+216 20 000 002', true],
+            // Not verified: can log in and fill a cart, but cannot check out.
+            ['bob.martin@example.com', 'Bob', 'Martin', '+216 20 000 003', false],
         ];
 
-        foreach ($users as [$email, $firstName, $lastName, $phone]) {
+        $users = [];
+        foreach ($definitions as [$email, $firstName, $lastName, $phone, $verified]) {
             $user = new User();
             $user->setEmail($email);
             $user->setFirstName($firstName);
             $user->setLastName($lastName);
             $user->setPhone($phone);
             $user->setPassword($this->passwordHasher->hashPassword($user, self::TEST_PASSWORD));
-            $user->setIsVerified(true);
+            $user->setIsVerified($verified);
             $manager->persist($user);
+            $users[$email] = $user;
         }
+
+        return $users;
     }
 
     /**
@@ -112,9 +125,12 @@ class AppFixtures extends Fixture
     /**
      * @param array<string, Category> $categories
      * @param array<string, Venue>    $venues
+     *
+     * @return array<string, Event> published upcoming events indexed by slug
      */
-    private function loadEvents(ObjectManager $manager, array $categories, array $venues): void
+    private function loadEvents(ObjectManager $manager, array $categories, array $venues): array
     {
+        $events = [];
         $now = new \DateTimeImmutable('now');
         $poster = 'placeholder.jpg';
 
@@ -148,9 +164,10 @@ class AppFixtures extends Fixture
                 $venues[$venue],
             );
             $manager->persist($event);
+            $events[$slug] = $event;
         }
 
-        // Published but already over: must not appear in the public list.
+        // Published but already over — must not appear in the public list.
         $manager->persist($this->makeEvent(
             'Last Summer Jazz',
             'last-summer-jazz',
@@ -164,7 +181,7 @@ class AppFixtures extends Fixture
             $venues['medina-hall'],
         ));
 
-        // Draft: 404 on the public show page, hidden from the list.
+        // Draft — 404 on the public show page, hidden from the list.
         $manager->persist($this->makeEvent(
             'Secret Album Launch',
             'secret-album-launch',
@@ -178,7 +195,7 @@ class AppFixtures extends Fixture
             $venues['olive-theatre'],
         ));
 
-        // Cancelled: 404 on the public show page, hidden from the list.
+        // Cancelled — 404 on the public show page, hidden from the list.
         $manager->persist($this->makeEvent(
             'Cancelled Championship Final',
             'cancelled-championship-final',
@@ -191,6 +208,31 @@ class AppFixtures extends Fixture
             $categories['sports'],
             $venues['sfax-hall'],
         ));
+
+        return $events;
+    }
+
+    /**
+     * One confirmed booking for Jane, so "My reservations" has data and John
+     * can check that he does not see it.
+     *
+     * @param array<string, User>  $users
+     * @param array<string, Event> $events
+     */
+    private function loadReservations(ObjectManager $manager, array $users, array $events): void
+    {
+        $item = new ReservationItem();
+        $item->setEvent($events['tunis-jazz-night']);
+        $item->setQuantity(2);
+        $item->setUnitPrice($events['tunis-jazz-night']->getPrice());
+
+        $reservation = new Reservation();
+        $reservation->setUser($users['jane.doe@example.com']);
+        $reservation->setReference('EVT-JANE24');
+        $reservation->setStatus(ReservationStatus::Confirmed);
+        $reservation->addItem($item);
+
+        $manager->persist($reservation);
     }
 
     private function makeEvent(
