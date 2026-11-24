@@ -2,8 +2,11 @@
 
 namespace App\Controller;
 
+use App\Entity\User;
+use App\Exception\CheckoutException;
 use App\Repository\EventRepository;
 use App\Service\CartService;
+use App\Service\CheckoutService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -98,6 +101,37 @@ final class CartController extends AbstractController
         $this->addFlash('success', 'Your cart is now empty.');
 
         return $this->redirectToRoute('app_cart_index');
+    }
+
+    #[Route('/checkout', name: 'app_cart_checkout', methods: ['POST'])]
+    public function checkout(Request $request, CheckoutService $checkoutService): Response
+    {
+        $this->denyUnlessValidToken('cart_checkout', $request);
+
+        /** @var User $user */
+        $user = $this->getUser();
+
+        // Only users who confirmed their email address can book.
+        if (!$user->isVerified()) {
+            $this->addFlash('error', 'Please verify your email address before booking. You can resend the confirmation email from your profile.');
+
+            return $this->redirectToRoute('app_cart_index');
+        }
+
+        try {
+            $reservation = $checkoutService->checkout($user, $this->cart->getQuantities());
+        } catch (CheckoutException $e) {
+            // Sold out, event no longer available or empty cart: nothing was
+            // saved and the cart is kept so the user can fix it.
+            $this->addFlash('error', $e->getMessage());
+
+            return $this->redirectToRoute('app_cart_index');
+        }
+
+        $this->cart->clear();
+        $this->addFlash('success', sprintf('Reservation %s confirmed.', $reservation->getReference()));
+
+        return $this->redirectToRoute('app_reservation_index');
     }
 
     /**

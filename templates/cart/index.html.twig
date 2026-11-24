@@ -58,6 +58,18 @@
             <button type="submit">Empty cart</button>
         </form>
 
+        {# Unverified users see a disabled button. The real check is in
+           CartController::checkout(), so removing "disabled" in DevTools
+           only gets a flash error. #}
+        <form method="post" action="{{ path('app_cart_checkout') }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('cart_checkout') }}">
+            <button type="submit"{% if not app.user.isVerified %} disabled{% endif %}>Confirm reservation ({{ total|price }})</button>
+        </form>
+        {% if not app.user.isVerified %}
+            <p>Please verify your email address before booking.</p>
+            {{ include('registration/_resend_verification.html.twig') }}
+        {% endif %}
+
         <p><a href="{{ path('app_event_index') }}">Continue browsing</a></p>
     {% endif %}
 

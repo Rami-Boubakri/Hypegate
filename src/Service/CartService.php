@@ -141,6 +141,17 @@ class CartService
     }
 
     /**
+     * Raw cart (eventId => quantity) for the checkout. It contains no price:
+     * CheckoutService re-reads everything from the database.
+     *
+     * @return array<int, int>
+     */
+    public function getQuantities(): array
+    {
+        return $this->getRawCart();
+    }
+
+    /**
      * Reads the cart from the session and keeps only valid int => int pairs.
      *
      * @return array<int, int>
