@@ -4,10 +4,13 @@ namespace App\Entity;
 
 use App\Enum\EventStatus;
 use App\Repository\EventRepository;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
 #[ORM\Entity(repositoryClass: EventRepository::class)]
 #[ORM\HasLifecycleCallbacks]
@@ -73,6 +76,17 @@ class Event
     #[ORM\JoinColumn(nullable: false)]
     #[Assert\NotNull]
     private ?Venue $venue = null;
+
+    /**
+     * @var Collection<int, TicketType>
+     */
+    #[ORM\OneToMany(targetEntity: TicketType::class, mappedBy: 'event')]
+    private Collection $ticketTypes;
+
+    public function __construct()
+    {
+        $this->ticketTypes = new ArrayCollection();
+    }
 
     public function getId(): ?int
     {
@@ -235,5 +249,57 @@ class Event
     public function refreshUpdatedAt(): void
     {
         $this->updatedAt = new \DateTimeImmutable();
+    }
+
+    /**
+     * @return Collection<int, TicketType>
+     */
+    public function getTicketTypes(): Collection
+    {
+        return $this->ticketTypes;
+    }
+
+    public function addTicketType(TicketType $ticketType): static
+    {
+        if (!$this->ticketTypes->contains($ticketType)) {
+            $this->ticketTypes->add($ticketType);
+            $ticketType->setEvent($this);
+        }
+
+        return $this;
+    }
+
+    public function removeTicketType(TicketType $ticketType): static
+    {
+        if ($this->ticketTypes->removeElement($ticketType)) {
+            // set the owning side to null (unless already changed)
+            if ($ticketType->getEvent() === $this) {
+                $ticketType->setEvent(null);
+            }
+        }
+
+        return $this;
+    }
+
+    #[Assert\Callback]
+    public function validateTicketCapacity(ExecutionContextInterface $context): void
+    {
+        $capacity = $this->venue?->getCapacity();
+
+        if ($capacity === null) {
+            return;
+        }
+
+        $totalQuantity = 0;
+
+        foreach ($this->ticketTypes as $ticketType) {
+            $totalQuantity += $ticketType->getQuantity() ?? 0;
+        }
+
+        if ($totalQuantity > $capacity) {
+            $context->buildViolation('The total ticket quantity cannot exceed the venue capacity.')
+                ->atPath('ticketTypes')
+                ->addViolation();
+        }
     }
 }
