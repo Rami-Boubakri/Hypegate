@@ -1,0 +1,30 @@
+<table class="table table-bordered table-sm mb-0">
+    <thead>
+        <tr>
+            <th>Event</th>
+            <th>Venue</th>
+            <th>Date</th>
+            <th>Unit price</th>
+            <th>Quantity</th>
+            <th>Subtotal</th>
+            <th>Ticket code</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for item in field.value %}
+            <tr>
+                <td>{{ item.event.title }}</td>
+                <td>{{ item.event.venue.name }}, {{ item.event.venue.city }}</td>
+                <td>{{ item.event.startAt|date('Y-m-d H:i') }}</td>
+                <td>{{ item.unitPrice|price }}</td>
+                <td>{{ item.quantity }}</td>
+                <td>{{ item.subtotal|price }}</td>
+                <td><code>{{ item.ticketCode }}</code></td>
+            </tr>
+        {% else %}
+            <tr>
+                <td colspan="7" class="text-muted">No items on this reservation.</td>
+            </tr>
+        {% endfor %}
+    </tbody>
+</table>
