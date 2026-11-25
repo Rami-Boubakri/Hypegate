@@ -7,6 +7,7 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
 #[ORM\Entity(repositoryClass: VenueRepository::class)]
 #[ORM\Index(name: 'idx_venue_city', columns: ['city'])]
@@ -126,5 +127,31 @@ class Venue
         }
 
         return $this;
+    }
+
+    #[Assert\Callback]
+    public function validateCapacityForEvents(ExecutionContextInterface $context): void
+    {
+        if ($this->capacity === null || $this->capacity <= 0) {
+            return;
+        }
+
+        foreach ($this->events as $event) {
+            $totalQuantity = 0;
+
+            foreach ($event->getTicketTypes() as $ticketType) {
+                $totalQuantity += $ticketType->getQuantity() ?? 0;
+            }
+
+            if ($totalQuantity > $this->capacity) {
+                $context->buildViolation('Capacity must be at least {{ minimum }} for "{{ event }}".')
+                    ->setParameter('{{ minimum }}', (string) $totalQuantity)
+                    ->setParameter('{{ event }}', $event->getTitle() ?? 'this event')
+                    ->atPath('capacity')
+                    ->addViolation();
+
+                return;
+            }
+        }
     }
 }
