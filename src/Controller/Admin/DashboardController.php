@@ -29,5 +29,6 @@ class DashboardController extends AbstractDashboardController
         yield MenuItem::linkTo(VenueCrudController::class, 'Venues', 'fa fa-map-marker-alt');
         yield MenuItem::linkTo(EventCrudController::class, 'Events', 'fa fa-calendar');
         yield MenuItem::linkTo(TicketTypeCrudController::class, 'Ticket Types', 'fa fa-ticket');
+        yield MenuItem::linkTo(ReservationCrudController::class, 'Reservations', 'fa fa-receipt');
     }
 }

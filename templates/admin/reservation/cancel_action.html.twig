@@ -1,0 +1,8 @@
+{% if entity.instance is not null %}
+    <form method="post" action="{{ action.linkUrl }}" class="d-inline">
+        <input type="hidden" name="_token" value="{{ csrf_token('admin_cancel_reservation_' ~ entity.instance.id) }}">
+        <button type="submit" class="btn btn-danger btn-sm">
+            {% if action.icon %}<i class="{{ action.icon }}"></i> {% endif %}{{ action.label|trans }}
+        </button>
+    </form>
+{% endif %}
