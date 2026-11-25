@@ -1,0 +1,59 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Reservation {{ reservation.reference }}{% endblock %}
+
+{% block body %}
+    <h1>Reservation {{ reservation.reference }}</h1>
+
+    <p>
+        Booked on {{ reservation.createdAt|date('Y-m-d H:i') }}
+        — Status: <strong>{{ reservation.status.name }}</strong>
+        — {{ reservation.ticketCount }} ticket{% if reservation.ticketCount != 1 %}s{% endif %}
+    </p>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Event</th>
+                <th>Venue</th>
+                <th>Date</th>
+                <th>Unit price</th>
+                <th>Quantity</th>
+                <th>Subtotal</th>
+                <th>Ticket code</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in reservation.items %}
+                <tr>
+                    <td>{{ item.event.title }}</td>
+                    <td>{{ item.event.venue.name }}, {{ item.event.venue.city }}</td>
+                    <td>{{ item.event.startAt|date('Y-m-d H:i') }}</td>
+                    <td>{{ item.unitPrice|price }}</td>
+                    <td>{{ item.quantity }}</td>
+                    <td>{{ item.subtotal|price }}</td>
+                    <td><code>{{ item.ticketCode }}</code></td>
+                </tr>
+            {% endfor %}
+        </tbody>
+        <tfoot>
+            <tr>
+                <th colspan="5">Total</th>
+                <th colspan="2">{{ reservation.totalAmount|price }}</th>
+            </tr>
+        </tfoot>
+    </table>
+
+    {% if is_granted('CANCEL', reservation) %}
+        <form method="post" action="{{ path('app_reservation_cancel', {reference: reservation.reference}) }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('cancel_reservation_' ~ reservation.reference) }}">
+            <button type="submit">Cancel reservation</button>
+        </form>
+    {% elseif reservation.status.value == 'cancelled' %}
+        <p>This reservation has been cancelled.</p>
+    {% elseif reservation.status.value == 'confirmed' %}
+        <p>This reservation can no longer be cancelled because an event has already started.</p>
+    {% endif %}
+
+    <p><a href="{{ path('app_reservation_index') }}">Back to my reservations</a></p>
+{% endblock %}

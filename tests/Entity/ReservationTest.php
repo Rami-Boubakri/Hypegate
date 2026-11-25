@@ -43,10 +43,41 @@ class ReservationTest extends TestCase
         $this->assertNotSame($a->getTicketCode(), $b->getTicketCode());
     }
 
-    private function makeItem(int $unitPrice, int $quantity): ReservationItem
+    public function testCanBeCancelledOnlyWhenConfirmedAndAllEventsAreUpcoming(): void
+    {
+        $now = new \DateTimeImmutable('2026-11-24 12:00:00');
+        $future = (new Event())->setStartAt($now->modify('+2 days'));
+        $past = (new Event())->setStartAt($now->modify('-1 hour'));
+
+        $reservation = (new Reservation())
+            ->setStatus(ReservationStatus::Confirmed)
+            ->addItem($this->makeItem(25000, 1, $future));
+
+        $this->assertTrue($reservation->canBeCancelled($now));
+
+        $reservation->addItem($this->makeItem(10000, 1, $past));
+        $this->assertFalse($reservation->canBeCancelled($now));
+    }
+
+    public function testCancelUpdatesStatusAndRejectsNonConfirmed(): void
+    {
+        $future = (new Event())->setStartAt(new \DateTimeImmutable('+2 days'));
+        $reservation = (new Reservation())
+            ->setStatus(ReservationStatus::Confirmed)
+            ->addItem($this->makeItem(25000, 1, $future));
+
+        $reservation->cancel();
+        $this->assertSame(ReservationStatus::Cancelled, $reservation->getStatus());
+        $this->assertFalse($reservation->canBeCancelled());
+
+        $this->expectException(\LogicException::class);
+        $reservation->cancel();
+    }
+
+    private function makeItem(int $unitPrice, int $quantity, ?Event $event = null): ReservationItem
     {
         return (new ReservationItem())
-            ->setEvent(new Event())
+            ->setEvent($event ?? new Event())
             ->setUnitPrice($unitPrice)
             ->setQuantity($quantity);
     }

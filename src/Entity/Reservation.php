@@ -145,6 +145,34 @@ class Reservation
         return $count;
     }
 
+    public function canBeCancelled(?\DateTimeImmutable $now = null): bool
+    {
+        if ($this->status !== ReservationStatus::Confirmed || $this->items->isEmpty()) {
+            return false;
+        }
+
+        $now ??= new \DateTimeImmutable();
+        foreach ($this->items as $item) {
+            $event = $item->getEvent();
+            if ($event === null || $event->getStartAt() === null || $event->getStartAt() <= $now) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    public function cancel(): static
+    {
+        if ($this->status !== ReservationStatus::Confirmed) {
+            throw new \LogicException('Only confirmed reservations can be cancelled.');
+        }
+
+        $this->status = ReservationStatus::Cancelled;
+
+        return $this;
+    }
+
     /**
      * The total is always derived from the items (quantity x unit price
      * snapshot), so there is no setter that could be fed a forged amount.
