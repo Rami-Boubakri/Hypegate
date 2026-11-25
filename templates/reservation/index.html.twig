@@ -11,11 +11,16 @@
     {% else %}
         {% for reservation in reservations %}
             <section>
-                <h2>{{ reservation.reference }}</h2>
+                <h2>
+                    <a href="{{ path('app_reservation_show', {reference: reservation.reference}) }}">
+                        {{ reservation.reference }}
+                    </a>
+                </h2>
                 <p>
                     Booked on {{ reservation.createdAt|date('Y-m-d H:i') }}
                     — Status: {{ reservation.status.name }}
                     — {{ reservation.ticketCount }} ticket{% if reservation.ticketCount != 1 %}s{% endif %}
+                    — <a href="{{ path('app_reservation_show', {reference: reservation.reference}) }}">View details</a>
                 </p>
                 <table>
                     <thead>
