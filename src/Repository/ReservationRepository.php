@@ -37,6 +37,18 @@ class ReservationRepository extends ServiceEntityRepository
             ->getResult();
     }
 
+    public function findOneByReferenceWithItems(string $reference): ?Reservation
+    {
+        return $this->createQueryBuilder('r')
+            ->leftJoin('r.items', 'i')->addSelect('i')
+            ->leftJoin('i.event', 'e')->addSelect('e')
+            ->leftJoin('e.venue', 'v')->addSelect('v')
+            ->andWhere('r.reference = :reference')
+            ->setParameter('reference', $reference)
+            ->getQuery()
+            ->getOneOrNullResult();
+    }
+
     public function referenceExists(string $reference): bool
     {
         return $this->count(['reference' => $reference]) > 0;

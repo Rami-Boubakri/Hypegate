@@ -2,17 +2,22 @@
 
 namespace App\Controller;
 
+use App\Entity\Reservation;
 use App\Entity\User;
 use App\Repository\ReservationRepository;
+use App\Security\Voter\ReservationVoter;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 #[IsGranted('ROLE_USER')]
+#[Route('/reservations')]
 final class ReservationController extends AbstractController
 {
-    #[Route('/reservations', name: 'app_reservation_index', methods: ['GET'])]
+    #[Route('', name: 'app_reservation_index', methods: ['GET'])]
     public function index(ReservationRepository $reservationRepository): Response
     {
         /** @var User $user */
@@ -22,5 +27,54 @@ final class ReservationController extends AbstractController
             // Always filtered by the logged-in user: no id in the URL to tamper with.
             'reservations' => $reservationRepository->findForUser($user),
         ]);
+    }
+
+    #[Route('/{reference}', name: 'app_reservation_show', methods: ['GET'], requirements: ['reference' => '[A-Za-z0-9-]+'])]
+    public function show(string $reference, ReservationRepository $reservationRepository): Response
+    {
+        $reservation = $this->findViewableReservationOr404($reference, $reservationRepository);
+
+        return $this->render('reservation/show.html.twig', [
+            'reservation' => $reservation,
+        ]);
+    }
+
+    #[Route('/{reference}/cancel', name: 'app_reservation_cancel', methods: ['POST'], requirements: ['reference' => '[A-Za-z0-9-]+'])]
+    public function cancel(
+        string $reference,
+        Request $request,
+        ReservationRepository $reservationRepository,
+        EntityManagerInterface $entityManager,
+    ): Response {
+        $reservation = $this->findViewableReservationOr404($reference, $reservationRepository);
+
+        if (!$this->isCsrfTokenValid('cancel_reservation_'.$reservation->getReference(), $request->request->getString('_token'))) {
+            throw $this->createAccessDeniedException('Invalid CSRF token.');
+        }
+
+        $this->denyAccessUnlessGranted(ReservationVoter::CANCEL, $reservation);
+
+        $reservation->cancel();
+        $entityManager->flush();
+
+        $this->addFlash('success', sprintf('Reservation %s has been cancelled. Its tickets have been released.', $reservation->getReference()));
+
+        return $this->redirectToRoute('app_reservation_show', [
+            'reference' => $reservation->getReference(),
+        ]);
+    }
+
+    /**
+     * Returns 404 both when the reference does not exist and when another user
+     * tries to open it, so callers cannot probe whether a reference exists.
+     */
+    private function findViewableReservationOr404(string $reference, ReservationRepository $reservationRepository): Reservation
+    {
+        $reservation = $reservationRepository->findOneByReferenceWithItems($reference);
+        if (!$reservation || !$this->isGranted(ReservationVoter::VIEW, $reservation)) {
+            throw $this->createNotFoundException('Reservation not found.');
+        }
+
+        return $reservation;
     }
 }
