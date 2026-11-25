@@ -4,8 +4,10 @@ namespace App\Controller;
 
 use App\Entity\Reservation;
 use App\Entity\User;
+use App\Enum\ReservationStatus;
 use App\Repository\ReservationRepository;
 use App\Security\Voter\ReservationVoter;
+use App\Service\TicketQrGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -30,12 +32,23 @@ final class ReservationController extends AbstractController
     }
 
     #[Route('/{reference}', name: 'app_reservation_show', methods: ['GET'], requirements: ['reference' => '[A-Za-z0-9-]+'])]
-    public function show(string $reference, ReservationRepository $reservationRepository): Response
-    {
+    public function show(
+        string $reference,
+        ReservationRepository $reservationRepository,
+        TicketQrGenerator $ticketQrGenerator,
+    ): Response {
         $reservation = $this->findViewableReservationOr404($reference, $reservationRepository);
+
+        $qrCodes = [];
+        if ($reservation->getStatus() === ReservationStatus::Confirmed) {
+            foreach ($reservation->getItems() as $item) {
+                $qrCodes[$item->getTicketCode()] = $ticketQrGenerator->generateDataUri($item->getTicketCode());
+            }
+        }
 
         return $this->render('reservation/show.html.twig', [
             'reservation' => $reservation,
+            'qrCodes' => $qrCodes,
         ]);
     }
 
