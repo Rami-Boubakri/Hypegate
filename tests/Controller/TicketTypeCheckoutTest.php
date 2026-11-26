@@ -99,8 +99,10 @@ class TicketTypeCheckoutTest extends WebTestCase
         $this->assertStringContainsString('Tickets not available yet.', $crawler->text());
         $this->assertCount(0, $crawler->filter('form[action^="/cart/add/"]'));
 
-        // The old event-based URL with the event id is not a valid ticket type: 404.
-        $this->client->request('POST', '/cart/add/'.$this->noTickets->getId(), ['_token' => 'x', 'quantity' => 1]);
+        // A ticket type id that does not exist is a 404. Never reuse the event id
+        // here: on a fresh database it can be equal to a real ticket type id.
+        $missingId = (int) $this->em->getConnection()->fetchOne('SELECT COALESCE(MAX(id), 0) + 1000 FROM ticket_type');
+        $this->client->request('POST', '/cart/add/'.$missingId, ['_token' => 'x', 'quantity' => 1]);
         $this->assertResponseStatusCodeSame(404);
     }
 
