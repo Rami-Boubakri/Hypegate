@@ -23,12 +23,20 @@ class ReservationItem
     #[Assert\NotNull]
     private ?Event $event = null;
 
+    // The ticket type that was booked (VIP, Standard...). Checkout always sets
+    // it. The column is nullable only for items booked before ticket types
+    // existed, and SET NULL keeps the booking (event + price snapshot) if an
+    // admin deletes the ticket type later.
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
+    private ?TicketType $ticketType = null;
+
     #[ORM\Column]
     #[Assert\Range(min: 1, max: 10)]
     private int $quantity = 1;
 
-    // Price of one ticket in millimes, copied from Event::$price at checkout.
-    // If the event price changes later, this booking keeps the price paid.
+    // Price of one ticket in millimes, copied from TicketType::$price at
+    // checkout. If the price changes later, this booking keeps the price paid.
     #[ORM\Column]
     #[Assert\PositiveOrZero]
     private int $unitPrice = 0;
@@ -67,6 +75,18 @@ class ReservationItem
     public function setEvent(Event $event): static
     {
         $this->event = $event;
+
+        return $this;
+    }
+
+    public function getTicketType(): ?TicketType
+    {
+        return $this->ticketType;
+    }
+
+    public function setTicketType(?TicketType $ticketType): static
+    {
+        $this->ticketType = $ticketType;
 
         return $this;
     }

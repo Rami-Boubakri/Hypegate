@@ -5,6 +5,7 @@ namespace App\Tests\Entity;
 use App\Entity\Event;
 use App\Entity\Reservation;
 use App\Entity\ReservationItem;
+use App\Entity\TicketType;
 use App\Enum\ReservationStatus;
 use PHPUnit\Framework\TestCase;
 
@@ -72,6 +73,45 @@ class ReservationTest extends TestCase
 
         $this->expectException(\LogicException::class);
         $reservation->cancel();
+    }
+
+    public function testCancelGivesTicketsBackToEachTicketType(): void
+    {
+        $future = (new Event())->setStartAt(new \DateTimeImmutable('+2 days'));
+        $standard = (new TicketType())->setName('Standard')->setQuantity(10)->setSold(5)->setPrice(25000);
+        $vip = (new TicketType())->setName('VIP')->setQuantity(2)->setSold(1)->setPrice(80000);
+
+        $reservation = (new Reservation())
+            ->setStatus(ReservationStatus::Confirmed)
+            ->addItem($this->makeItem(25000, 3, $future)->setTicketType($standard))
+            // Sold was edited by hand to 1, lower than this item's quantity: stays at 0.
+            ->addItem($this->makeItem(80000, 2, $future)->setTicketType($vip))
+            // Item booked before ticket types existed: no ticket type, skipped.
+            ->addItem($this->makeItem(10000, 1, $future));
+
+        $reservation->cancel();
+
+        $this->assertSame(ReservationStatus::Cancelled, $reservation->getStatus());
+        $this->assertSame(2, $standard->getSold());
+        $this->assertSame(0, $vip->getSold());
+    }
+
+    public function testCancellingTwiceDoesNotReleaseTwice(): void
+    {
+        $future = (new Event())->setStartAt(new \DateTimeImmutable('+2 days'));
+        $standard = (new TicketType())->setName('Standard')->setQuantity(10)->setSold(4)->setPrice(25000);
+        $reservation = (new Reservation())
+            ->setStatus(ReservationStatus::Confirmed)
+            ->addItem($this->makeItem(25000, 2, $future)->setTicketType($standard));
+
+        $reservation->cancel();
+        try {
+            $reservation->cancel();
+            $this->fail('Expected a LogicException.');
+        } catch (\LogicException) {
+        }
+
+        $this->assertSame(2, $standard->getSold());
     }
 
     private function makeItem(int $unitPrice, int $quantity, ?Event $event = null): ReservationItem

@@ -3,7 +3,6 @@
 namespace App\Entity;
 
 use App\Repository\TicketTypeRepository;
-use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Validator\Constraints as Assert;
 
@@ -38,10 +37,12 @@ class TicketType
     #[Assert\NotNull]
     private ?Event $event = null;
 
-    #[ORM\Column(type: Types::DECIMAL, precision: 10, scale: 2)]
+    // Price of one ticket in millimes (25000 = 25.000 TND), the same unit as
+    // Event::$price and ReservationItem::$unitPrice. Zero means a free ticket.
+    #[ORM\Column]
     #[Assert\NotNull]
     #[Assert\PositiveOrZero]
-    private ?string $price = null;
+    private ?int $price = null;
 
     public function getId(): ?int
     {
@@ -96,14 +97,55 @@ class TicketType
         return $this;
     }
 
-    public function getPrice(): ?string
+    public function getPrice(): ?int
     {
         return $this->price;
     }
 
-    public function setPrice(string $price): static
+    public function setPrice(int $price): static
     {
         $this->price = $price;
+
+        return $this;
+    }
+
+    /**
+     * Tickets that can still be sold (never negative).
+     */
+    public function getTicketsLeft(): int
+    {
+        return max(0, ($this->quantity ?? 0) - $this->sold);
+    }
+
+    public function isSoldOut(): bool
+    {
+        return $this->getTicketsLeft() === 0;
+    }
+
+    /**
+     * Takes $quantity tickets from the stock. Call it only while the row is
+     * locked (SELECT ... FOR UPDATE) so two buyers cannot take the same seat.
+     *
+     * @throws \LogicException if there are not enough tickets left
+     */
+    public function reserve(int $quantity): static
+    {
+        if ($quantity < 1 || $quantity > $this->getTicketsLeft()) {
+            throw new \LogicException(sprintf('Cannot reserve %d ticket(s): only %d left.', $quantity, $this->getTicketsLeft()));
+        }
+
+        $this->sold += $quantity;
+
+        return $this;
+    }
+
+    /**
+     * Gives $quantity tickets back to the stock (cancellation). The counter
+     * never goes below zero, even if the data was edited by hand.
+     */
+    public function release(int $quantity): static
+    {
+        $this->sold = max(0, $this->sold - max(0, $quantity));
 
         return $this;
     }

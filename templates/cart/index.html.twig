@@ -13,6 +13,7 @@
             <thead>
                 <tr>
                     <th>Event</th>
+                    <th>Ticket</th>
                     <th>Date</th>
                     <th>Unit price</th>
                     <th>Quantity</th>
@@ -23,21 +24,30 @@
             <tbody>
                 {% for item in items %}
                     {% set event = item.event %}
+                    {% set ticketType = item.ticketType %}
                     <tr>
                         <td><a href="{{ path('app_event_show', {slug: event.slug}) }}">{{ event.title }}</a></td>
-                        <td>{{ event.startAt|date('Y-m-d H:i') }}</td>
-                        <td>{{ event.price|price }}</td>
                         <td>
-                            <form method="post" action="{{ path('app_cart_update', {id: event.id}) }}">
-                                <input type="hidden" name="_token" value="{{ csrf_token('cart_update_' ~ event.id) }}">
-                                <input type="number" name="quantity" value="{{ item.quantity }}" min="1" max="{{ maxQuantity }}" required aria-label="Quantity for {{ event.title }}">
+                            {{ ticketType.name }}
+                            {% if item.ticketsLeft == 0 %}
+                                <span class="badge-sold-out">Sold out</span>
+                            {% elseif item.quantity > item.ticketsLeft %}
+                                <span class="tickets-low">Only {{ item.ticketsLeft }} left</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ event.startAt|date('Y-m-d H:i') }}</td>
+                        <td>{{ ticketType.price|price }}</td>
+                        <td>
+                            <form method="post" action="{{ path('app_cart_update', {id: ticketType.id}) }}">
+                                <input type="hidden" name="_token" value="{{ csrf_token('cart_update_' ~ ticketType.id) }}">
+                                <input type="number" name="quantity" value="{{ item.quantity }}" min="1" max="{{ maxQuantity }}" required aria-label="Quantity for {{ event.title }} ({{ ticketType.name }})">
                                 <button type="submit">Update</button>
                             </form>
                         </td>
                         <td>{{ item.subtotal|price }}</td>
                         <td>
-                            <form method="post" action="{{ path('app_cart_remove', {id: event.id}) }}">
-                                <input type="hidden" name="_token" value="{{ csrf_token('cart_remove_' ~ event.id) }}">
+                            <form method="post" action="{{ path('app_cart_remove', {id: ticketType.id}) }}">
+                                <input type="hidden" name="_token" value="{{ csrf_token('cart_remove_' ~ ticketType.id) }}">
                                 <button type="submit">Remove</button>
                             </form>
                         </td>
@@ -46,7 +56,7 @@
             </tbody>
             <tfoot>
                 <tr>
-                    <th colspan="4">Total</th>
+                    <th colspan="5">Total</th>
                     <th>{{ total|price }}</th>
                     <th></th>
                 </tr>

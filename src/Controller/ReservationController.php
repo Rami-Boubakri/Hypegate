@@ -8,7 +8,7 @@ use App\Enum\ReservationStatus;
 use App\Repository\ReservationRepository;
 use App\Security\Voter\ReservationVoter;
 use App\Service\TicketQrGenerator;
-use Doctrine\ORM\EntityManagerInterface;
+use App\Service\TicketStockService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -57,7 +57,7 @@ final class ReservationController extends AbstractController
         string $reference,
         Request $request,
         ReservationRepository $reservationRepository,
-        EntityManagerInterface $entityManager,
+        TicketStockService $ticketStock,
     ): Response {
         $reservation = $this->findViewableReservationOr404($reference, $reservationRepository);
 
@@ -67,8 +67,8 @@ final class ReservationController extends AbstractController
 
         $this->denyAccessUnlessGranted(ReservationVoter::CANCEL, $reservation);
 
-        $reservation->cancel();
-        $entityManager->flush();
+        // Status -> Cancelled and the tickets go back on sale, in one locked transaction.
+        $ticketStock->cancel($reservation);
 
         $this->addFlash('success', sprintf('Reservation %s has been cancelled. Its tickets have been released.', $reservation->getReference()));
 

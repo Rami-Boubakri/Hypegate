@@ -170,6 +170,12 @@ class Reservation
 
         $this->status = ReservationStatus::Cancelled;
 
+        // Give the tickets back so they can be sold again. Items booked
+        // before ticket types existed have no ticket type and are skipped.
+        foreach ($this->items as $item) {
+            $item->getTicketType()?->release($item->getQuantity());
+        }
+
         return $this;
     }
 

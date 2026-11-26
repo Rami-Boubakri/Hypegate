@@ -6,8 +6,6 @@ use App\Dto\EventSearch;
 use App\Entity\Event;
 use App\Enum\EventStatus;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
-use Doctrine\DBAL\LockMode;
-use Doctrine\ORM\Query;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -87,83 +85,5 @@ class EventRepository extends ServiceEntityRepository
             ->setParameter('status', EventStatus::Published)
             ->getQuery()
             ->getOneOrNullResult();
-    }
-
-    /**
-     * One event that can be put in the cart: published and not yet ended.
-     * Same visibility rule as the public catalogue list.
-     */
-    public function findPublishedUpcomingById(int $id): ?Event
-    {
-        return $this->createQueryBuilder('e')
-            ->andWhere('e.id = :id')
-            ->andWhere('e.status = :status')
-            ->andWhere('e.endAt >= :now')
-            ->setParameter('id', $id)
-            ->setParameter('status', EventStatus::Published)
-            ->setParameter('now', new \DateTimeImmutable())
-            ->getQuery()
-            ->getOneOrNullResult();
-    }
-
-    /**
-     * All cart events in a single query (no N+1), with category and venue.
-     * Ids that are unknown, unpublished or past are simply not returned.
-     *
-     * @param list<int> $ids
-     *
-     * @return array<int, Event> indexed by event id
-     */
-    public function findPublishedUpcomingByIds(array $ids): array
-    {
-        if ($ids === []) {
-            return [];
-        }
-
-        return $this->createQueryBuilder('e', 'e.id')
-            ->innerJoin('e.category', 'c')->addSelect('c')
-            ->innerJoin('e.venue', 'v')->addSelect('v')
-            ->andWhere('e.id IN (:ids)')
-            ->andWhere('e.status = :status')
-            ->andWhere('e.endAt >= :now')
-            ->setParameter('ids', $ids)
-            ->setParameter('status', EventStatus::Published)
-            ->setParameter('now', new \DateTimeImmutable())
-            ->getQuery()
-            ->getResult();
-    }
-
-    /**
-     * Checkout only: loads the cart events with SELECT ... FOR UPDATE.
-     *
-     * Must be called inside a transaction. MySQL then locks these event rows
-     * until COMMIT/ROLLBACK, so two checkouts for the same event run one
-     * after the other and cannot both take the last seats. Rows are locked
-     * in id order (ORDER BY e.id) so two carts never wait on each other in a
-     * loop (deadlock). HINT_REFRESH re-reads status and price from the DB
-     * even if Doctrine already had the event in memory.
-     *
-     * @param list<int> $ids
-     *
-     * @return array<int, Event> indexed by event id
-     */
-    public function findPublishedUpcomingByIdsForUpdate(array $ids): array
-    {
-        if ($ids === []) {
-            return [];
-        }
-
-        return $this->createQueryBuilder('e', 'e.id')
-            ->andWhere('e.id IN (:ids)')
-            ->andWhere('e.status = :status')
-            ->andWhere('e.endAt >= :now')
-            ->setParameter('ids', $ids)
-            ->setParameter('status', EventStatus::Published)
-            ->setParameter('now', new \DateTimeImmutable())
-            ->orderBy('e.id', 'ASC')
-            ->getQuery()
-            ->setLockMode(LockMode::PESSIMISTIC_WRITE)
-            ->setHint(Query::HINT_REFRESH, true)
-            ->getResult();
     }
 }

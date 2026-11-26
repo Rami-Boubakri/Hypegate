@@ -81,6 +81,7 @@ class Event
      * @var Collection<int, TicketType>
      */
     #[ORM\OneToMany(targetEntity: TicketType::class, mappedBy: 'event')]
+    #[ORM\OrderBy(['price' => 'ASC', 'id' => 'ASC'])]
     private Collection $ticketTypes;
 
     public function __construct()

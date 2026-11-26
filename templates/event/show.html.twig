@@ -18,20 +18,60 @@
         <li>Venue: {{ event.venue.name }}, {{ event.venue.address }}, {{ event.venue.city }}</li>
         <li>Starts: {{ event.startAt|date('Y-m-d H:i') }}</li>
         <li>Ends: {{ event.endAt|date('Y-m-d H:i') }}</li>
-        <li>Price: {{ event.price|price }}</li>
     </ul>
 
-    {% if event.endAt > date() %}
-        {% if app.user %}
-            <form method="post" action="{{ path('app_cart_add', {id: event.id}) }}">
-                <input type="hidden" name="_token" value="{{ csrf_token('cart_add_' ~ event.id) }}">
-                <label for="quantity">Tickets</label>
-                <input type="number" id="quantity" name="quantity" value="1" min="1" max="{{ constant('App\\Service\\CartService::MAX_QUANTITY') }}" required>
-                <button type="submit">Add to cart</button>
-            </form>
-            <p><a href="{{ path('app_cart_index') }}">View my cart</a></p>
-        {% else %}
-            <p><a href="{{ path('app_login') }}">Log in</a> to add this event to your cart.</p>
+    <h2>Tickets</h2>
+
+    {% if event.ticketTypes is empty %}
+        {# No ticket types yet: the event cannot be booked, so no form. #}
+        <p class="tickets-unavailable">Tickets not available yet.</p>
+    {% else %}
+        <table>
+            <thead>
+                <tr>
+                    <th>Ticket</th>
+                    <th>Price</th>
+                    <th>Tickets left</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for ticketType in event.ticketTypes %}
+                    <tr>
+                        <td>{{ ticketType.name }}</td>
+                        <td>{{ ticketType.price|price }}</td>
+                        <td>
+                            {% if ticketType.soldOut %}
+                                <span class="badge-sold-out">Sold out</span>
+                            {% else %}
+                                {{ ticketType.ticketsLeft }}
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if event.endAt > date() and not ticketType.soldOut %}
+                                {% if app.user %}
+                                    {# One form per ticket type. The CSRF token is tied to the
+                                       ticket type id, so it cannot be reused for another one. #}
+                                    <form method="post" action="{{ path('app_cart_add', {id: ticketType.id}) }}">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('cart_add_' ~ ticketType.id) }}">
+                                        <label for="quantity-{{ ticketType.id }}">Tickets</label>
+                                        <input type="number" id="quantity-{{ ticketType.id }}" name="quantity" value="1" min="1" max="{{ min(constant('App\\Service\\CartService::MAX_QUANTITY'), ticketType.ticketsLeft) }}" required>
+                                        <button type="submit">Add to cart</button>
+                                    </form>
+                                {% endif %}
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        {% if event.endAt > date() %}
+            {% if app.user %}
+                <p><a href="{{ path('app_cart_index') }}">View my cart</a></p>
+            {% else %}
+                <p><a href="{{ path('app_login') }}">Log in</a> to add tickets to your cart.</p>
+            {% endif %}
         {% endif %}
     {% endif %}
 
