@@ -22,7 +22,7 @@
             |
             <a href="{{ path('app_profile') }}">My profile</a>
             |
-            <a href="{{ path('app_logout') }}">Logout</a>
+            {{ include('security/_logout_form.html.twig') }}
         </p>
     {% else %}
         <p>

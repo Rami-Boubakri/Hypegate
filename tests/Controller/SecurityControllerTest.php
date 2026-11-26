@@ -154,7 +154,7 @@ class SecurityControllerTest extends WebTestCase
         $this->assertStringContainsString('Logged in as jane.doe@example.com', $janeCrawler->text());
 
         // Log Jane out and confirm John remains unauthenticated and throttled.
-        $this->client->request('GET', '/logout');
+        $this->logoutViaForm();
         $this->client->request('GET', '/cart');
         $this->assertResponseRedirects('/login');
     }
@@ -165,7 +165,7 @@ class SecurityControllerTest extends WebTestCase
         $this->assertResponseRedirects('/');
         $this->client->followRedirect();
 
-        $this->client->request('GET', '/logout');
+        $this->logoutViaForm();
         $this->assertResponseRedirects('/');
 
         $crawler = $this->client->followRedirect();
@@ -186,6 +186,12 @@ class SecurityControllerTest extends WebTestCase
             '_password' => $password,
             '_csrf_token' => $token,
         ]);
+    }
+
+    private function logoutViaForm(): void
+    {
+        $crawler = $this->client->request('GET', '/');
+        $this->client->submit($crawler->filter('form[action="/logout"]')->form());
     }
 
     private function makeUser(
