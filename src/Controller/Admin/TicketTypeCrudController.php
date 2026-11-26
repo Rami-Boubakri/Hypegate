@@ -10,6 +10,7 @@ use EasyCorp\Bundle\EasyAdminBundle\Dto\EntityDto;
 use EasyCorp\Bundle\EasyAdminBundle\Field\AssociationField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\IdField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\IntegerField;
+use EasyCorp\Bundle\EasyAdminBundle\Field\MoneyField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\Form\FormError;
@@ -29,8 +30,17 @@ class TicketTypeCrudController extends AbstractCrudController
         yield TextField::new('name');
         yield IntegerField::new('quantity');
         yield IntegerField::new('sold')->hideOnForm();
-        yield TextField::new('price', 'Price (TND)')
-            ->setHelp('Enter a price such as 25.00.');
+        // The price is stored in millimes (int), like Event::$price.
+        // divisor 1000 shows 25000 as "25.000" in the form and saves "25.000"
+        // back as 25000; input "integer" makes the form return an int.
+        yield MoneyField::new('price', 'Price')
+            ->setCurrency('TND')
+            ->setNumDecimals(3)
+            ->setFormTypeOptions([
+                'divisor' => 1000,
+                'input' => 'integer',
+            ])
+            ->setHelp('In TND, for example 25.000 (use 0 for a free ticket).');
         yield AssociationField::new('event')
             ->setFormTypeOption('choice_label', 'title')
             ->onlyOnForms();
