@@ -282,7 +282,8 @@ class CartControllerTest extends WebTestCase
         $this->assertStringContainsString('25.000 TND', $bobCartAfter->text());
 
         // Log out Bob so John gets a fresh session, then verify John checks out cleanly.
-        $this->client->request('GET', '/logout');
+        $crawler = $this->client->request('GET', '/');
+        $this->client->submit($crawler->filter('form[action="/logout"]')->form());
         $this->client->loginUser($this->john);
         $this->addViaForm($this->jazz, 2);
 
