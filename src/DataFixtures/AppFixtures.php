@@ -6,6 +6,7 @@ use App\Entity\Category;
 use App\Entity\Event;
 use App\Entity\Reservation;
 use App\Entity\ReservationItem;
+use App\Entity\TicketType;
 use App\Entity\User;
 use App\Entity\Venue;
 use App\Enum\EventStatus;
@@ -37,7 +38,8 @@ class AppFixtures extends Fixture
         $categories = $this->loadCategories($manager);
         $venues = $this->loadVenues($manager);
         $events = $this->loadEvents($manager, $categories, $venues);
-        $this->loadReservations($manager, $users, $events);
+        $standardTickets = $this->loadTicketTypes($manager, $events);
+        $this->loadReservations($manager, $users, $events, $standardTickets);
 
         $manager->flush();
     }
@@ -213,18 +215,55 @@ class AppFixtures extends Fixture
     }
 
     /**
-     * One confirmed booking for Jane, so "My reservations" has data and John
-     * can check that he does not see it.
-     *
-     * @param array<string, User>  $users
      * @param array<string, Event> $events
+     *
+     * @return array<string, TicketType> Standard tickets indexed by event slug
      */
-    private function loadReservations(ObjectManager $manager, array $users, array $events): void
+    private function loadTicketTypes(ObjectManager $manager, array $events): array
     {
+        $standardTickets = [];
+
+        foreach ($events as $slug => $event) {
+            $standard = new TicketType();
+            $standard->setName('Standard');
+            $standard->setPrice($event->getPrice());
+            $standard->setQuantity($slug === 'tunis-jazz-night' ? 2 : 80);
+
+            $event->addTicketType($standard);
+            $manager->persist($standard);
+            $standardTickets[$slug] = $standard;
+        }
+
+        $vip = new TicketType();
+        $vip->setName('VIP');
+        $vip->setPrice(60000);
+        $vip->setQuantity(20);
+
+        $events['tunis-jazz-night']->addTicketType($vip);
+        $manager->persist($vip);
+
+        return $standardTickets;
+    }
+
+    /**
+     * @param array<string, User>       $users
+     * @param array<string, Event>      $events
+     * @param array<string, TicketType> $standardTickets
+     */
+    private function loadReservations(
+        ObjectManager $manager,
+        array $users,
+        array $events,
+        array $standardTickets,
+    ): void {
+        $standard = $standardTickets['tunis-jazz-night'];
+        $quantity = 2;
+
         $item = new ReservationItem();
         $item->setEvent($events['tunis-jazz-night']);
-        $item->setQuantity(2);
-        $item->setUnitPrice($events['tunis-jazz-night']->getPrice());
+        $item->setTicketType($standard);
+        $item->setQuantity($quantity);
+        $item->setUnitPrice($standard->getPrice());
 
         $reservation = new Reservation();
         $reservation->setUser($users['jane.doe@example.com']);
@@ -232,6 +271,7 @@ class AppFixtures extends Fixture
         $reservation->setStatus(ReservationStatus::Confirmed);
         $reservation->addItem($item);
 
+        $standard->setSold($quantity);
         $manager->persist($reservation);
     }
 
