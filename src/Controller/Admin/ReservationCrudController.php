@@ -32,6 +32,7 @@ use Symfony\Component\Form\FormEvents;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use EasyCorp\Bundle\EasyAdminBundle\Filter\EntityFilter;
 
 #[IsGranted('ROLE_ADMIN')]
 class ReservationCrudController extends AbstractCrudController
@@ -75,7 +76,10 @@ class ReservationCrudController extends AbstractCrudController
     {
         return $filters
             ->add(ChoiceFilter::new('status')->setChoices(ReservationStatus::cases()))
-            ->add(DateTimeFilter::new('createdAt'));
+            ->add(DateTimeFilter::new('createdAt'))
+            ->add(EntityFilter::new('user', 'Customer')->setFormTypeOption('value_type_options', [
+                'choice_label' => 'email',
+            ]));
     }
 
     public function configureFields(string $pageName): iterable

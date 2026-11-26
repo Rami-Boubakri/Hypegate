@@ -1,0 +1,23 @@
+{% extends '@EasyAdmin/crud/detail.html.twig' %}
+
+{% block main %}
+    {{ parent() }}
+
+    {% set customer = entity.instance %}
+
+    {% if 'ROLE_ADMIN' not in customer.roles %}
+        <form method="post"
+              action="{{ path('admin_customer_status', {id: customer.id}) }}"
+              class="mt-3">
+            <input type="hidden" name="_token"
+                   value="{{ csrf_token('customer-status-' ~ customer.id) }}">
+            <input type="hidden" name="enabled"
+                   value="{{ customer.enabled ? '0' : '1' }}">
+
+            <button type="submit"
+                    class="btn {{ customer.enabled ? 'btn-danger' : 'btn-success' }}">
+                {{ customer.enabled ? 'Disable account' : 'Enable account' }}
+            </button>
+        </form>
+    {% endif %}
+{% endblock %}
