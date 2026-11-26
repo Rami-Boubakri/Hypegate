@@ -6,6 +6,7 @@ use App\Entity\Category;
 use App\Entity\Event;
 use App\Entity\Reservation;
 use App\Entity\ReservationItem;
+use App\Entity\TicketType;
 use App\Entity\User;
 use App\Entity\Venue;
 use App\Enum\EventStatus;
@@ -27,6 +28,7 @@ class ReservationCrudControllerTest extends WebTestCase
     private User $admin;
     private Venue $venue;
     private Event $concert;
+    private TicketType $standard;
     private Reservation $johnConfirmed;
     private Reservation $janeCancelled;
 
@@ -56,8 +58,13 @@ class ReservationCrudControllerTest extends WebTestCase
         $this->em->persist($this->venue);
         $this->em->persist($this->concert);
 
-        $this->johnConfirmed = $this->makeReservation($this->john, 'EVT-JOHN24', ReservationStatus::Confirmed, $this->concert, 2);
-        $this->janeCancelled = $this->makeReservation($this->jane, 'EVT-JANE24', ReservationStatus::Cancelled, $this->concert, 1);
+        // 2 Standard tickets, both sold to John (Jane's booking was cancelled).
+        $this->standard = (new TicketType())->setName('Standard')->setPrice(25000)->setQuantity(2)->setSold(2);
+        $this->concert->addTicketType($this->standard);
+        $this->em->persist($this->standard);
+
+        $this->johnConfirmed = $this->makeReservation($this->john, 'EVT-JOHN24', ReservationStatus::Confirmed, $this->standard, 2);
+        $this->janeCancelled = $this->makeReservation($this->jane, 'EVT-JANE24', ReservationStatus::Cancelled, $this->standard, 1);
 
         $this->em->persist($this->johnConfirmed);
         $this->em->persist($this->janeCancelled);
@@ -226,15 +233,16 @@ class ReservationCrudControllerTest extends WebTestCase
         $em = static::getContainer()->get(EntityManagerInterface::class);
         $reloaded = $em->getRepository(Reservation::class)->find($id);
         $this->assertSame(ReservationStatus::Cancelled, $reloaded->getStatus());
+        $this->assertSame(0, $this->soldInDatabase());
 
-        // Move event back to the future and confirm Jane can book the freed 2 seats.
+        // Move event back to the future and confirm Jane can book the 2 released tickets.
         $concert = $em->getRepository(Event::class)->find($this->concert->getId());
         $concert->setStartAt(new \DateTimeImmutable('+10 days'));
         $em->flush();
 
         $checkout = static::getContainer()->get(CheckoutService::class);
         $janeUser = $em->getRepository(User::class)->find($this->jane->getId());
-        $newBooking = $checkout->checkout($janeUser, [$this->concert->getId() => 2]);
+        $newBooking = $checkout->checkout($janeUser, [$this->standard->getId() => 2]);
         $this->assertSame(ReservationStatus::Confirmed, $newBooking->getStatus());
 
         // Cancelling an already-cancelled reservation is a safe no-op with warning flash.
@@ -283,6 +291,8 @@ class ReservationCrudControllerTest extends WebTestCase
         $this->assertSame('EVT-JOHN24', $reloadedJohn->getReference());
         $this->assertSame(50000, $reloadedJohn->getTotalAmount());
         $this->assertSame(ReservationStatus::Cancelled, $reloadedJohn->getStatus());
+        // Cancelling from the edit form also gives the 2 tickets back.
+        $this->assertSame(0, $this->soldInDatabase());
 
         // Disallow Cancelled -> Confirmed.
         $janeEditCrawler = $this->client->request('GET', '/admin/reservation/'.$janeId.'/edit');
@@ -296,30 +306,33 @@ class ReservationCrudControllerTest extends WebTestCase
         $em->clear();
         $this->assertSame(ReservationStatus::Cancelled, $em->getRepository(Reservation::class)->find($janeId)->getStatus());
 
-        // Pending -> Confirmed validates venue capacity.
+        // Pending -> Confirmed checks the tickets left of each ticket type.
         $johnUser = $em->getRepository(User::class)->find($this->john->getId());
-        $concert = $em->getRepository(Event::class)->find($this->concert->getId());
-        $confirmedOne = $this->makeReservation($johnUser, 'EVT-CONF01', ReservationStatus::Confirmed, $concert, 1);
-        $pendingTwo = $this->makeReservation($johnUser, 'EVT-PEND02', ReservationStatus::Pending, $concert, 2);
+        $standard = $em->getRepository(TicketType::class)->find($this->standard->getId());
+        $confirmedOne = $this->makeReservation($johnUser, 'EVT-CONF01', ReservationStatus::Confirmed, $standard, 1);
+        $standard->setSold(1);
+        $pendingTwo = $this->makeReservation($johnUser, 'EVT-PEND02', ReservationStatus::Pending, $standard, 2);
         $em->persist($confirmedOne);
         $em->persist($pendingTwo);
         $em->flush();
         $pendingId = (int) $pendingTwo->getId();
 
-        // Venue capacity is 2, confirmed = 1, so confirming 2 fails.
+        // 2 Standard tickets, 1 sold, so confirming 2 fails.
         $pendEditCrawler = $this->client->request('GET', '/admin/reservation/'.$pendingId.'/edit');
         $pendForm = $pendEditCrawler->selectButton('Save changes')->form();
         $pendForm['Reservation[status]'] = ReservationStatus::Confirmed->value;
         $overflowCrawler = $this->client->submit($pendForm);
         $this->assertResponseStatusCodeSame(422);
-        $this->assertStringContainsString('Not enough seats left for "Tunis Jazz Night" (1 remaining).', $overflowCrawler->text());
+        $this->assertStringContainsString('Not enough "Standard" tickets left for "Tunis Jazz Night" (1 remaining).', $overflowCrawler->text());
         $em->clear();
         $this->assertSame(ReservationStatus::Pending, $em->getRepository(Reservation::class)->find($pendingId)->getStatus());
+        $this->assertSame(1, $this->soldInDatabase());
 
-        // Increase capacity to 3 -> Pending -> Confirmed succeeds.
+        // Raise the Standard quantity to 3 (venue capacity too) -> Pending -> Confirmed succeeds.
         $em = static::getContainer()->get(EntityManagerInterface::class);
         $venue = $em->getRepository(Venue::class)->find($this->venue->getId());
         $venue->setCapacity(3);
+        $em->getRepository(TicketType::class)->find($this->standard->getId())->setQuantity(3);
         $em->flush();
 
         $pendEditCrawler = $this->client->request('GET', '/admin/reservation/'.$pendingId.'/edit');
@@ -330,6 +343,47 @@ class ReservationCrudControllerTest extends WebTestCase
 
         $em->clear();
         $this->assertSame(ReservationStatus::Confirmed, $em->getRepository(Reservation::class)->find($pendingId)->getStatus());
+        // Confirming took the 2 tickets: 1 + 2 = 3 sold.
+        $this->assertSame(3, $this->soldInDatabase());
+    }
+
+    public function testPendingReservationBookedBeforeTicketTypesCannotBeConfirmed(): void
+    {
+        // An old pending booking with no ticket type (made before ticket types existed).
+        $legacy = (new Reservation())
+            ->setUser($this->john)
+            ->setReference('EVT-OLD001')
+            ->setStatus(ReservationStatus::Pending)
+            ->addItem((new ReservationItem())->setEvent($this->concert)->setQuantity(1)->setUnitPrice(25000));
+        $this->em->persist($legacy);
+        $this->em->flush();
+        $legacyId = (int) $legacy->getId();
+
+        $this->client->loginUser($this->admin);
+        $editCrawler = $this->client->request('GET', '/admin/reservation/'.$legacyId.'/edit');
+        $form = $editCrawler->selectButton('Save changes')->form();
+        $form['Reservation[status]'] = ReservationStatus::Confirmed->value;
+        $crawler = $this->client->submit($form);
+
+        $this->assertResponseStatusCodeSame(422);
+        $this->assertStringContainsString('was booked before ticket types existed', $crawler->text());
+        $this->em->clear();
+        $this->assertSame(ReservationStatus::Pending, $this->em->getRepository(Reservation::class)->find($legacyId)->getStatus());
+        $this->assertSame(2, $this->soldInDatabase());
+    }
+
+    public function testAdminDetailShowsTicketTypeName(): void
+    {
+        $this->client->loginUser($this->admin);
+        $crawler = $this->client->request('GET', '/admin/reservation/'.$this->johnConfirmed->getId());
+
+        $this->assertResponseIsSuccessful();
+        $this->assertStringContainsString('Standard', $crawler->filter('table')->last()->text());
+    }
+
+    private function soldInDatabase(): int
+    {
+        return (int) $this->em->getConnection()->fetchOne('SELECT sold FROM ticket_type WHERE id = ?', [$this->standard->getId()]);
     }
 
     /**
@@ -367,13 +421,14 @@ class ReservationCrudControllerTest extends WebTestCase
         User $user,
         string $reference,
         ReservationStatus $status,
-        Event $event,
+        TicketType $ticketType,
         int $quantity,
     ): Reservation {
         $item = (new ReservationItem())
-            ->setEvent($event)
+            ->setEvent($ticketType->getEvent())
+            ->setTicketType($ticketType)
             ->setQuantity($quantity)
-            ->setUnitPrice($event->getPrice());
+            ->setUnitPrice($ticketType->getPrice());
 
         return (new Reservation())
             ->setUser($user)

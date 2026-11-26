@@ -6,6 +6,7 @@ use App\Entity\Category;
 use App\Entity\Event;
 use App\Entity\Reservation;
 use App\Entity\ReservationItem;
+use App\Entity\TicketType;
 use App\Entity\User;
 use App\Entity\Venue;
 use App\Enum\EventStatus;
@@ -30,6 +31,7 @@ class ReservationControllerTest extends WebTestCase
     private Category $category;
     private Venue $venue;
     private Event $concert;
+    private TicketType $standard;
     private Reservation $johnBooking;
 
     protected function setUp(): void
@@ -58,7 +60,12 @@ class ReservationControllerTest extends WebTestCase
         $this->em->persist($this->venue);
         $this->em->persist($this->concert);
 
-        $this->johnBooking = $this->makeReservation($this->john, 'EVT-JOHN24', $this->concert, 2);
+        // 2 Standard tickets, both already sold to John.
+        $this->standard = (new TicketType())->setName('Standard')->setPrice(25000)->setQuantity(2)->setSold(2);
+        $this->concert->addTicketType($this->standard);
+        $this->em->persist($this->standard);
+
+        $this->johnBooking = $this->makeReservation($this->john, 'EVT-JOHN24', $this->standard, 2);
         $this->em->persist($this->johnBooking);
         $this->em->flush();
     }
@@ -207,12 +214,14 @@ class ReservationControllerTest extends WebTestCase
         $this->em->clear();
         $reloaded = $this->em->getRepository(Reservation::class)->find($this->johnBooking->getId());
         $this->assertSame(ReservationStatus::Cancelled, $reloaded->getStatus());
+        // The 2 Standard tickets went back on sale.
+        $this->assertSame(0, $this->em->getRepository(TicketType::class)->find($this->standard->getId())->getSold());
 
-        // All 2 seats are free again for another booking.
+        // Both tickets can be booked again by someone else.
         $em = static::getContainer()->get(EntityManagerInterface::class);
         $checkout = static::getContainer()->get(CheckoutService::class);
         $janeUser = $em->getRepository(User::class)->find($this->jane->getId());
-        $newBooking = $checkout->checkout($janeUser, [$this->concert->getId() => 2]);
+        $newBooking = $checkout->checkout($janeUser, [$this->standard->getId() => 2]);
         $this->assertSame(ReservationStatus::Confirmed, $newBooking->getStatus());
 
         // Cancelling a second time with the session token is denied by the Voter (403).
@@ -259,6 +268,8 @@ class ReservationControllerTest extends WebTestCase
         $this->em->clear();
         $reloaded = $this->em->getRepository(Reservation::class)->find($this->johnBooking->getId());
         $this->assertSame(ReservationStatus::Confirmed, $reloaded->getStatus());
+        // A refused cancellation does not touch the stock.
+        $this->assertSame(2, $this->em->getRepository(TicketType::class)->find($this->standard->getId())->getSold());
     }
 
     /**
@@ -292,12 +303,13 @@ class ReservationControllerTest extends WebTestCase
             ->setVenue($venue);
     }
 
-    private function makeReservation(User $user, string $reference, Event $event, int $quantity): Reservation
+    private function makeReservation(User $user, string $reference, TicketType $ticketType, int $quantity): Reservation
     {
         $item = (new ReservationItem())
-            ->setEvent($event)
+            ->setEvent($ticketType->getEvent())
+            ->setTicketType($ticketType)
             ->setQuantity($quantity)
-            ->setUnitPrice($event->getPrice());
+            ->setUnitPrice($ticketType->getPrice());
 
         return (new Reservation())
             ->setUser($user)

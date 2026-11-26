@@ -5,6 +5,7 @@ namespace App\Tests\Controller;
 use App\Entity\Category;
 use App\Entity\Event;
 use App\Entity\Reservation;
+use App\Entity\TicketType;
 use App\Entity\User;
 use App\Entity\Venue;
 use App\Enum\EventStatus;
@@ -27,6 +28,9 @@ class CartControllerTest extends WebTestCase
     private Event $jazz;
     private Event $meetup;
     private Event $draftEvent;
+    private TicketType $jazzStandard;
+    private TicketType $meetupFree;
+    private TicketType $draftTicket;
 
     protected function setUp(): void
     {
@@ -56,12 +60,19 @@ class CartControllerTest extends WebTestCase
         $this->em->persist($this->jazz);
         $this->em->persist($this->meetup);
         $this->em->persist($this->draftEvent);
+
+        $this->jazzStandard = $this->makeTicketType('Standard', 25000, 10, $this->jazz);
+        $this->meetupFree = $this->makeTicketType('Free pass', 0, 10, $this->meetup);
+        $this->draftTicket = $this->makeTicketType('Standard', 10000, 10, $this->draftEvent);
+        $this->em->persist($this->jazzStandard);
+        $this->em->persist($this->meetupFree);
+        $this->em->persist($this->draftTicket);
         $this->em->flush();
     }
 
     public function testAnonymousUserIsRedirectedToLoginOnCartAndMutations(): void
     {
-        $jazzId = (int) $this->jazz->getId();
+        $jazzId = (int) $this->jazzStandard->getId();
 
         $this->client->request('GET', '/cart');
         $this->assertResponseRedirects('/login');
@@ -81,7 +92,7 @@ class CartControllerTest extends WebTestCase
     public function testGetOnPostOnlyCartRoutesReturns405(): void
     {
         $this->client->loginUser($this->john);
-        $jazzId = (int) $this->jazz->getId();
+        $jazzId = (int) $this->jazzStandard->getId();
 
         foreach ([
             '/cart/add/'.$jazzId,
@@ -101,8 +112,8 @@ class CartControllerTest extends WebTestCase
     public function testAddRejectsMissingForgedAndCrossEventCsrfTokens(): void
     {
         $this->client->loginUser($this->john);
-        $jazzId = (int) $this->jazz->getId();
-        $meetupId = (int) $this->meetup->getId();
+        $jazzId = (int) $this->jazzStandard->getId();
+        $meetupId = (int) $this->meetupFree->getId();
 
         $eventCrawler = $this->client->request('GET', '/events/'.$this->jazz->getSlug());
         $this->assertResponseIsSuccessful();
@@ -116,7 +127,7 @@ class CartControllerTest extends WebTestCase
         $this->client->request('POST', '/cart/add/'.$jazzId, ['_token' => 'forged', 'quantity' => 2]);
         $this->assertResponseStatusCodeSame(403);
 
-        // Cross-event token reuse (jazz token sent to meetup) -> 403
+        // Cross-ticket-type token reuse (jazz token sent to meetup) -> 403
         $this->client->request('POST', '/cart/add/'.$meetupId, ['_token' => $jazzAddToken, 'quantity' => 1]);
         $this->assertResponseStatusCodeSame(403);
 
@@ -135,9 +146,9 @@ class CartControllerTest extends WebTestCase
     public function testUpdateRemoveClearAndCheckoutEnforceCsrfTokens(): void
     {
         $this->client->loginUser($this->john);
-        $jazzId = (int) $this->jazz->getId();
+        $jazzId = (int) $this->jazzStandard->getId();
 
-        $this->addViaForm($this->jazz, 2);
+        $this->addViaForm($this->jazzStandard, 2);
 
         $cartCrawler = $this->client->request('GET', '/cart');
         $updateToken = $this->tokenForAction($cartCrawler, '/cart/update/'.$jazzId);
@@ -190,7 +201,7 @@ class CartControllerTest extends WebTestCase
         $this->assertStringContainsString('Your cart is empty.', $cartCrawler->text());
 
         // Re-add then clear with valid clear token.
-        $this->addViaForm($this->jazz, 1);
+        $this->addViaForm($this->jazzStandard, 1);
         $this->client->request('POST', '/cart/clear', ['_token' => $clearToken]);
         $this->assertResponseRedirects('/cart');
         $cartCrawler = $this->client->followRedirect();
@@ -200,10 +211,10 @@ class CartControllerTest extends WebTestCase
     public function testQuantityAndPriceTamperingAreSafelyHandled(): void
     {
         $this->client->loginUser($this->john);
-        $jazzId = (int) $this->jazz->getId();
+        $jazzId = (int) $this->jazzStandard->getId();
 
-        // Draft/unknown events return 404.
-        $this->client->request('POST', '/cart/add/'.$this->draftEvent->getId(), ['_token' => 'x', 'quantity' => 1]);
+        // Ticket types of draft events and unknown ids return 404.
+        $this->client->request('POST', '/cart/add/'.$this->draftTicket->getId(), ['_token' => 'x', 'quantity' => 1]);
         $this->assertResponseStatusCodeSame(404);
         $this->client->request('POST', '/cart/add/999999', ['_token' => 'x', 'quantity' => 1]);
         $this->assertResponseStatusCodeSame(404);
@@ -236,7 +247,7 @@ class CartControllerTest extends WebTestCase
         $this->client->request('POST', '/cart/add/'.$jazzId, ['_token' => $addToken, 'quantity' => 7]);
         $this->assertResponseRedirects('/cart');
         $cartCrawler = $this->client->followRedirect();
-        $this->assertStringContainsString('You can book at most 10 tickets per event.', $cartCrawler->text());
+        $this->assertStringContainsString('You can book at most 10 tickets per ticket type.', $cartCrawler->text());
         $this->assertStringContainsString('250.000 TND', $cartCrawler->text());
 
         // Invalid quantities on update leave quantity at 10.
@@ -249,17 +260,14 @@ class CartControllerTest extends WebTestCase
             $this->assertStringContainsString('250.000 TND', $cartCrawler->text());
         }
 
-        // Reduce venue capacity to 5 (via fresh EM after kernel requests) so checkout of 10 fails.
-        $em = static::getContainer()->get(EntityManagerInterface::class);
-        $venue = $em->getRepository(Venue::class)->find($this->jazz->getVenue()->getId());
-        $venue->setCapacity(5);
-        $em->flush();
+        // Someone else bought 5 of the 10 Standard tickets, so checkout of 10 fails.
+        $this->em->getConnection()->executeStatement('UPDATE ticket_type SET sold = 5 WHERE id = ?', [$jazzId]);
 
         $checkoutToken = $this->tokenForAction($cartCrawler, '/cart/checkout');
         $this->client->request('POST', '/cart/checkout', ['_token' => $checkoutToken, 'totalAmount' => 1]);
         $this->assertResponseRedirects('/cart');
         $cartCrawler = $this->client->followRedirect();
-        $this->assertStringContainsString('Only 5 ticket(s) left', $cartCrawler->text());
+        $this->assertStringContainsString('Only 5 "Standard" ticket(s) left for "Tunis Jazz Night".', $cartCrawler->text());
         $this->assertStringContainsString('250.000 TND', $cartCrawler->text());
         $this->assertSame(0, $this->em->getRepository(Reservation::class)->count([]));
     }
@@ -268,7 +276,7 @@ class CartControllerTest extends WebTestCase
     {
         // Unverified Bob: disabled button + forced POST with valid token is rejected.
         $this->client->loginUser($this->unverifiedBob);
-        $this->addViaForm($this->jazz, 1);
+        $this->addViaForm($this->jazzStandard, 1);
 
         $bobCart = $this->client->request('GET', '/cart');
         $this->assertSelectorExists('button[disabled]:contains("Confirm reservation")');
@@ -285,7 +293,7 @@ class CartControllerTest extends WebTestCase
         $crawler = $this->client->request('GET', '/');
         $this->client->submit($crawler->filter('form[action="/logout"]')->form());
         $this->client->loginUser($this->john);
-        $this->addViaForm($this->jazz, 2);
+        $this->addViaForm($this->jazzStandard, 2);
 
         $johnCart = $this->client->request('GET', '/cart');
         $johnCheckoutToken = $this->tokenForAction($johnCart, '/cart/checkout');
@@ -306,12 +314,12 @@ class CartControllerTest extends WebTestCase
         $this->assertStringContainsString('Your cart is empty.', $emptyCart->text());
     }
 
-    private function addViaForm(Event $event, int $quantity): void
+    private function addViaForm(TicketType $ticketType, int $quantity): void
     {
-        $eventCrawler = $this->client->request('GET', '/events/'.$event->getSlug());
-        $token = $this->tokenForAction($eventCrawler, '/cart/add/'.$event->getId());
+        $eventCrawler = $this->client->request('GET', '/events/'.$ticketType->getEvent()->getSlug());
+        $token = $this->tokenForAction($eventCrawler, '/cart/add/'.$ticketType->getId());
 
-        $this->client->request('POST', '/cart/add/'.$event->getId(), [
+        $this->client->request('POST', '/cart/add/'.$ticketType->getId(), [
             '_token' => $token,
             'quantity' => $quantity,
         ]);
@@ -325,6 +333,17 @@ class CartControllerTest extends WebTestCase
         $this->assertGreaterThan(0, $node->count(), 'Expected CSRF input for action '.$action);
 
         return (string) $node->attr('value');
+    }
+
+    private function makeTicketType(string $name, int $price, int $quantity, Event $event): TicketType
+    {
+        $ticketType = (new TicketType())
+            ->setName($name)
+            ->setPrice($price)
+            ->setQuantity($quantity);
+        $event->addTicketType($ticketType);
+
+        return $ticketType;
     }
 
     private function makeUser(string $email, string $firstName, string $lastName, bool $verified): User
