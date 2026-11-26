@@ -4,6 +4,8 @@ namespace App\Controller\Admin;
 
 use App\Entity\Reservation;
 use App\Enum\ReservationStatus;
+use App\Exception\CheckoutException;
+use App\Service\TicketStockService;
 use Doctrine\ORM\EntityManagerInterface;
 use EasyCorp\Bundle\EasyAdminBundle\Attribute\AdminRoute;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
@@ -35,7 +37,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 class ReservationCrudController extends AbstractCrudController
 {
     public function __construct(
-        private readonly EntityManagerInterface $entityManager,
+        private readonly TicketStockService $ticketStock,
     ) {
     }
 
@@ -113,9 +115,9 @@ class ReservationCrudController extends AbstractCrudController
         $originalStatus = $reservation instanceof Reservation ? $reservation->getStatus() : null;
 
         $builder = parent::createEditFormBuilder($entityDto, $formOptions, $context);
-        $connection = $this->entityManager->getConnection();
+        $ticketStock = $this->ticketStock;
 
-        $builder->addEventListener(FormEvents::POST_SUBMIT, static function (FormEvent $formEvent) use ($originalStatus, $connection): void {
+        $builder->addEventListener(FormEvents::POST_SUBMIT, static function (FormEvent $formEvent) use ($originalStatus, $ticketStock): void {
             $form = $formEvent->getForm();
             $entity = $form->getData();
             if (!$entity instanceof Reservation || !$originalStatus instanceof ReservationStatus) {
@@ -129,8 +131,8 @@ class ReservationCrudController extends AbstractCrudController
 
             $statusField = $form->get('status');
 
-            // Disallow reactivating a cancelled reservation: its seats were freed on cancellation
-            // and may already have been sold to other customers.
+            // Disallow reactivating a cancelled reservation: its tickets were released on
+            // cancellation and may already have been sold to other customers.
             if ($originalStatus === ReservationStatus::Cancelled) {
                 $statusField->addError(new FormError('A cancelled reservation cannot be reactivated.'));
                 $entity->setStatus($originalStatus);
@@ -145,39 +147,14 @@ class ReservationCrudController extends AbstractCrudController
                 return;
             }
 
-            // Confirming a pending reservation must verify venue capacity is still available.
-            // Use DBAL directly so Doctrine's FlushMode::AUTO does not flush the in-memory
-            // Pending -> Confirmed entity before validation finishes.
+            // Confirming a pending reservation needs enough tickets left for each ticket
+            // type. This check gives a friendly form error; updateEntity() checks again
+            // with the rows locked before it increments "sold".
             if ($originalStatus === ReservationStatus::Pending && $newStatus === ReservationStatus::Confirmed) {
-                foreach ($entity->getItems() as $item) {
-                    $event = $item->getEvent();
-                    $capacity = $event?->getVenue()?->getCapacity();
-                    if ($event === null || $capacity === null) {
-                        continue;
-                    }
-
-                    $sold = (int) $connection->fetchOne(
-                        'SELECT COALESCE(SUM(i.quantity), 0)
-                         FROM reservation_item i
-                         INNER JOIN reservation r ON r.id = i.reservation_id
-                         WHERE i.event_id = :eventId AND r.status = :status AND r.id <> :reservationId',
-                        [
-                            'eventId' => $event->getId(),
-                            'status' => ReservationStatus::Confirmed->value,
-                            'reservationId' => $entity->getId(),
-                        ],
-                    );
-
-                    if ($sold + $item->getQuantity() > $capacity) {
-                        $statusField->addError(new FormError(sprintf(
-                            'Not enough seats left for "%s" (%d remaining).',
-                            $event->getTitle(),
-                            max(0, $capacity - $sold),
-                        )));
-                        $entity->setStatus($originalStatus);
-
-                        return;
-                    }
+                $problem = $ticketStock->findStockProblem($entity);
+                if ($problem !== null) {
+                    $statusField->addError(new FormError($problem));
+                    $entity->setStatus($originalStatus);
                 }
             }
         });
@@ -205,9 +182,23 @@ class ReservationCrudController extends AbstractCrudController
             }
 
             if ($originalStatus === ReservationStatus::Confirmed && $newStatus === ReservationStatus::Cancelled) {
-                // Route Confirmed -> Cancelled through the domain method.
+                // Route Confirmed -> Cancelled through the domain method, which also
+                // gives the tickets back ("sold" goes down) in a locked transaction.
                 $entityInstance->setStatus(ReservationStatus::Confirmed);
-                $entityInstance->cancel();
+                $this->ticketStock->cancel($entityInstance);
+            }
+
+            if ($originalStatus === ReservationStatus::Pending && $newStatus === ReservationStatus::Confirmed) {
+                // Take the tickets ("sold" goes up) with the rows locked. If another
+                // booking took the last tickets since the form check, stay Pending.
+                $entityInstance->setStatus(ReservationStatus::Pending);
+                try {
+                    $this->ticketStock->confirm($entityInstance);
+                } catch (CheckoutException $e) {
+                    $this->addFlash('danger', $e->getMessage());
+
+                    return;
+                }
             }
         }
 
@@ -218,7 +209,6 @@ class ReservationCrudController extends AbstractCrudController
     public function cancelReservation(
         AdminContext $context,
         Request $request,
-        EntityManagerInterface $entityManager,
         AdminUrlGeneratorInterface $adminUrlGenerator,
     ): Response {
         $reservation = $context->getEntity()->getInstance();
@@ -234,8 +224,7 @@ class ReservationCrudController extends AbstractCrudController
             $this->addFlash('warning', 'Only confirmed reservations can be cancelled.');
         } else {
             // Admin cancellation works even after the event has started (e.g. refunds/corrections).
-            $reservation->cancel();
-            $entityManager->flush();
+            $this->ticketStock->cancel($reservation);
             $this->addFlash('success', sprintf('Reservation %s has been cancelled. Its tickets have been released.', $reservation->getReference()));
         }
 

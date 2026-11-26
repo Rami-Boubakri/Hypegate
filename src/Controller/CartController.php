@@ -4,7 +4,7 @@ namespace App\Controller;
 
 use App\Entity\User;
 use App\Exception\CheckoutException;
-use App\Repository\EventRepository;
+use App\Repository\TicketTypeRepository;
 use App\Service\CartService;
 use App\Service\CheckoutService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -34,14 +34,16 @@ final class CartController extends AbstractController
     }
 
     #[Route('/add/{id}', name: 'app_cart_add', methods: ['POST'], requirements: ['id' => '\d+'])]
-    public function add(int $id, Request $request, EventRepository $eventRepository): Response
+    public function add(int $id, Request $request, TicketTypeRepository $ticketTypeRepository): Response
     {
-        // Only published events that have not ended can be added. Draft,
-        // cancelled, past and unknown ids all get the same 404.
-        $event = $eventRepository->findPublishedUpcomingById($id);
-        if (!$event) {
-            throw $this->createNotFoundException('Event not found.');
+        // {id} is a ticket type id. Only ticket types of published events that
+        // have not ended can be added. Draft, cancelled, past and unknown ids
+        // all get the same 404.
+        $ticketType = $ticketTypeRepository->findBookableById($id);
+        if (!$ticketType) {
+            throw $this->createNotFoundException('Ticket type not found.');
         }
+        $event = $ticketType->getEvent();
 
         $this->denyUnlessValidToken('cart_add_'.$id, $request);
 
@@ -52,11 +54,17 @@ final class CartController extends AbstractController
             return $this->redirectToRoute('app_event_show', ['slug' => $event->getSlug()]);
         }
 
-        $newQuantity = $this->cart->add($event, $quantity);
-        if ($newQuantity === CartService::MAX_QUANTITY) {
-            $this->addFlash('warning', sprintf('You can book at most %d tickets per event.', CartService::MAX_QUANTITY));
+        if ($ticketType->isSoldOut()) {
+            $this->addFlash('error', sprintf('"%s" tickets for "%s" are sold out.', $ticketType->getName(), $event->getTitle()));
+
+            return $this->redirectToRoute('app_event_show', ['slug' => $event->getSlug()]);
         }
-        $this->addFlash('success', sprintf('"%s" added to your cart.', $event->getTitle()));
+
+        $newQuantity = $this->cart->add($ticketType, $quantity);
+        if ($newQuantity === CartService::MAX_QUANTITY) {
+            $this->addFlash('warning', sprintf('You can book at most %d tickets per ticket type.', CartService::MAX_QUANTITY));
+        }
+        $this->addFlash('success', sprintf('"%s" (%s) added to your cart.', $event->getTitle(), $ticketType->getName()));
 
         return $this->redirectToRoute('app_cart_index');
     }
@@ -70,7 +78,7 @@ final class CartController extends AbstractController
         if ($quantity === null) {
             $this->addFlash('error', sprintf('Quantity must be a whole number between 1 and %d.', CartService::MAX_QUANTITY));
         } elseif (!$this->cart->setQuantity($id, $quantity)) {
-            $this->addFlash('error', 'This event is not in your cart.');
+            $this->addFlash('error', 'This ticket is not in your cart.');
         } else {
             $this->addFlash('success', 'Quantity updated.');
         }
@@ -84,9 +92,9 @@ final class CartController extends AbstractController
         $this->denyUnlessValidToken('cart_remove_'.$id, $request);
 
         if ($this->cart->remove($id)) {
-            $this->addFlash('success', 'Event removed from your cart.');
+            $this->addFlash('success', 'Ticket removed from your cart.');
         } else {
-            $this->addFlash('error', 'This event is not in your cart.');
+            $this->addFlash('error', 'This ticket is not in your cart.');
         }
 
         return $this->redirectToRoute('app_cart_index');
@@ -121,7 +129,7 @@ final class CartController extends AbstractController
         try {
             $reservation = $checkoutService->checkout($user, $this->cart->getQuantities());
         } catch (CheckoutException $e) {
-            // Sold out, event no longer available or empty cart: nothing was
+            // Sold out, ticket no longer available or empty cart: nothing was
             // saved and the cart is kept so the user can fix it.
             $this->addFlash('error', $e->getMessage());
 
@@ -136,7 +144,7 @@ final class CartController extends AbstractController
 
     /**
      * CSRF protection: every form that changes the cart sends a token tied
-     * to the action and the event id. A forged request from another site
+     * to the action and the ticket type id. A forged request from another site
      * cannot know it, so it gets a 403.
      */
     private function denyUnlessValidToken(string $tokenId, Request $request): void

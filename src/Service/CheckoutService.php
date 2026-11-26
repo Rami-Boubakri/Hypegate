@@ -5,20 +5,21 @@ namespace App\Service;
 use App\Entity\Reservation;
 use App\Entity\ReservationItem;
 use App\Entity\User;
+use App\Enum\EventStatus;
 use App\Enum\ReservationStatus;
 use App\Exception\CheckoutException;
-use App\Repository\EventRepository;
-use App\Repository\ReservationItemRepository;
 use App\Repository\ReservationRepository;
+use App\Repository\TicketTypeRepository;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
  * Turns a cart into a confirmed Reservation.
  *
- * Anti-tampering: only event ids and quantities come from the cart. Prices,
- * status, dates and capacity are all read from the database here.
- * No overselling: everything happens in one transaction with the events
- * locked (SELECT ... FOR UPDATE) while seats are counted.
+ * Anti-tampering: only ticket type ids and quantities come from the cart.
+ * Prices, status, dates and stock are all read from the database here.
+ * No overselling: everything happens in one transaction with the ticket
+ * types locked (SELECT ... FOR UPDATE) while "sold" is checked and updated.
+ * All or nothing: if one line fails, nothing is saved and no stock moves.
  */
 class CheckoutService
 {
@@ -26,17 +27,17 @@ class CheckoutService
 
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
-        private readonly EventRepository $eventRepository,
-        private readonly ReservationItemRepository $itemRepository,
+        private readonly TicketTypeRepository $ticketTypeRepository,
         private readonly ReservationRepository $reservationRepository,
     ) {
     }
 
     /**
-     * @param array<int, int> $lines eventId => quantity (from CartService::getQuantities())
+     * @param array<int, int> $lines ticketTypeId => quantity (from CartService::getQuantities())
      *
-     * @throws CheckoutException when the cart is empty, an event is no longer
-     *                           available, or there are not enough seats left
+     * @throws CheckoutException when the cart is empty, a ticket type is no
+     *                           longer available, or there are not enough
+     *                           tickets left
      */
     public function checkout(User $user, array $lines): Reservation
     {
@@ -54,42 +55,65 @@ class CheckoutService
         $connection->beginTransaction();
 
         try {
-            // 1. Lock the events (first statement of the transaction).
-            $events = $this->eventRepository->findPublishedUpcomingByIdsForUpdate(array_keys($lines));
+            // 1. Lock the ticket types, in id order (first statement of the transaction).
+            $ticketTypes = $this->ticketTypeRepository->findByIdsForUpdate(array_keys($lines));
+            $now = new \DateTimeImmutable();
 
             $reservation = new Reservation();
             $reservation->setUser($user);
             $reservation->setStatus(ReservationStatus::Confirmed);
             $reservation->setReference($this->generateReference());
 
-            foreach ($lines as $eventId => $quantity) {
-                $event = $events[$eventId] ?? null;
-                if (!$event) {
-                    throw new CheckoutException('An event in your cart is no longer available. Please check your cart.');
+            foreach ($lines as $ticketTypeId => $quantity) {
+                $ticketType = $ticketTypes[$ticketTypeId] ?? null;
+                $event = $ticketType?->getEvent();
+
+                // 2. Same visibility rule as the catalogue and the cart:
+                //    published and not ended.
+                if (
+                    $ticketType === null
+                    || $event === null
+                    || $event->getStatus() !== EventStatus::Published
+                    || $event->getEndAt() === null
+                    || $event->getEndAt() < $now
+                ) {
+                    throw new CheckoutException('A ticket in your cart is no longer available. Please check your cart.');
                 }
 
-                // 2. Count seats while we hold the lock.
-                $sold = $this->itemRepository->countConfirmedTickets($event);
-                $left = (int) $event->getVenue()->getCapacity() - $sold;
+                // 3. Check the stock while we hold the lock.
+                $left = $ticketType->getTicketsLeft();
+                if ($left === 0) {
+                    throw new CheckoutException(sprintf('"%s" tickets for "%s" are sold out.', $ticketType->getName(), $event->getTitle()));
+                }
                 if ($quantity > $left) {
-                    throw new CheckoutException(sprintf('Only %d ticket(s) left for "%s".', max(0, $left), $event->getTitle()));
+                    throw new CheckoutException(sprintf('Only %d "%s" ticket(s) left for "%s".', $left, $ticketType->getName(), $event->getTitle()));
                 }
+                $ticketType->reserve($quantity);
 
-                // 3. Copy the price from the database (never from the cart).
+                // 4. Copy the price from the database (never from the cart).
                 $item = new ReservationItem();
                 $item->setEvent($event);
+                $item->setTicketType($ticketType);
                 $item->setQuantity($quantity);
-                $item->setUnitPrice((int) $event->getPrice());
+                $item->setUnitPrice((int) $ticketType->getPrice());
                 $reservation->addItem($item);
             }
 
             $this->entityManager->persist($reservation);
             $this->entityManager->flush();
-            // 4. COMMIT releases the locks.
+            // 5. COMMIT saves the reservation and the new "sold" values together
+            //    and releases the locks.
             $connection->commit();
         } catch (\Throwable $e) {
             // Nothing is saved and the locks are released.
             $connection->rollBack();
+            // The in-memory ticket types may hold "sold" values that were
+            // never saved: reload them so nothing stale is reused later.
+            foreach ($ticketTypes ?? [] as $ticketType) {
+                if ($this->entityManager->isOpen() && $this->entityManager->contains($ticketType)) {
+                    $this->entityManager->refresh($ticketType);
+                }
+            }
 
             throw $e;
         }

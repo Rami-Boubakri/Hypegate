@@ -3,14 +3,15 @@
 namespace App\Service;
 
 use App\Entity\Event;
-use App\Repository\EventRepository;
+use App\Entity\TicketType;
+use App\Repository\TicketTypeRepository;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
 /**
  * Session cart.
  *
- * The session only stores [eventId => quantity] as integers. Titles and
+ * The session only stores [ticketTypeId => quantity] as integers. Names and
  * prices are never stored: they are always re-read from the database, so a
  * price cannot be tampered with and a price change is always applied.
  */
@@ -18,23 +19,27 @@ class CartService
 {
     public const int MAX_QUANTITY = 10;
 
-    private const string SESSION_KEY = 'cart';
+    // New key: the old "cart" key stored eventId => quantity. Reading it as
+    // ticket type ids would put the wrong tickets in the cart, so old carts
+    // are dropped instead (see getRawCart()).
+    private const string SESSION_KEY = 'cart_tickets';
+    private const string LEGACY_SESSION_KEY = 'cart';
 
     public function __construct(
         private readonly RequestStack $requestStack,
-        private readonly EventRepository $eventRepository,
+        private readonly TicketTypeRepository $ticketTypeRepository,
     ) {
     }
 
     /**
-     * Adds $quantity tickets. The total for one event is capped at MAX_QUANTITY.
+     * Adds $quantity tickets. The total for one ticket type is capped at MAX_QUANTITY.
      *
-     * @return int the new quantity for this event
+     * @return int the new quantity for this ticket type
      */
-    public function add(Event $event, int $quantity): int
+    public function add(TicketType $ticketType, int $quantity): int
     {
         $cart = $this->getRawCart();
-        $id = (int) $event->getId();
+        $id = (int) $ticketType->getId();
 
         $newQuantity = min(self::MAX_QUANTITY, ($cart[$id] ?? 0) + $quantity);
         $cart[$id] = $newQuantity;
@@ -44,34 +49,34 @@ class CartService
     }
 
     /**
-     * Replaces the quantity of an event already in the cart.
+     * Replaces the quantity of a ticket type already in the cart.
      *
-     * @return bool false if the event is not in the cart
+     * @return bool false if the ticket type is not in the cart
      */
-    public function setQuantity(int $eventId, int $quantity): bool
+    public function setQuantity(int $ticketTypeId, int $quantity): bool
     {
         $cart = $this->getRawCart();
-        if (!isset($cart[$eventId])) {
+        if (!isset($cart[$ticketTypeId])) {
             return false;
         }
 
-        $cart[$eventId] = max(1, min(self::MAX_QUANTITY, $quantity));
+        $cart[$ticketTypeId] = max(1, min(self::MAX_QUANTITY, $quantity));
         $this->saveRawCart($cart);
 
         return true;
     }
 
     /**
-     * @return bool false if the event was not in the cart
+     * @return bool false if the ticket type was not in the cart
      */
-    public function remove(int $eventId): bool
+    public function remove(int $ticketTypeId): bool
     {
         $cart = $this->getRawCart();
-        if (!isset($cart[$eventId])) {
+        if (!isset($cart[$ticketTypeId])) {
             return false;
         }
 
-        unset($cart[$eventId]);
+        unset($cart[$ticketTypeId]);
         $this->saveRawCart($cart);
 
         return true;
@@ -85,10 +90,12 @@ class CartService
     /**
      * Cart lines with fresh data from the database.
      *
-     * Events that were deleted, unpublished, cancelled or are now over are
-     * silently dropped from the session.
+     * Ticket types that were deleted, or whose event was unpublished,
+     * cancelled or is now over, are silently dropped from the session.
+     * Sold-out lines are kept (ticketsLeft = 0) so the user sees why the
+     * checkout fails and can remove them.
      *
-     * @return list<array{event: Event, quantity: int, subtotal: int}>
+     * @return list<array{ticketType: TicketType, event: Event, quantity: int, subtotal: int, ticketsLeft: int}>
      */
     public function getItems(): array
     {
@@ -97,23 +104,25 @@ class CartService
             return [];
         }
 
-        // One query for every event in the cart.
-        $events = $this->eventRepository->findPublishedUpcomingByIds(array_keys($cart));
+        // One query for every ticket type in the cart.
+        $ticketTypes = $this->ticketTypeRepository->findBookableByIds(array_keys($cart));
 
         $items = [];
         $cleanCart = [];
         foreach ($cart as $id => $quantity) {
-            if (!isset($events[$id])) {
+            if (!isset($ticketTypes[$id])) {
                 continue;
             }
 
-            $event = $events[$id];
+            $ticketType = $ticketTypes[$id];
             $cleanCart[$id] = $quantity;
             $items[] = [
-                'event' => $event,
+                'ticketType' => $ticketType,
+                'event' => $ticketType->getEvent(),
                 'quantity' => $quantity,
                 // Price in millimes, always taken from the database.
-                'subtotal' => (int) $event->getPrice() * $quantity,
+                'subtotal' => (int) $ticketType->getPrice() * $quantity,
+                'ticketsLeft' => $ticketType->getTicketsLeft(),
             ];
         }
 
@@ -133,7 +142,7 @@ class CartService
     }
 
     /**
-     * Number of tickets (sum of quantities) of valid events.
+     * Number of tickets (sum of quantities) of valid ticket types.
      */
     public function count(): int
     {
@@ -141,8 +150,8 @@ class CartService
     }
 
     /**
-     * Raw cart (eventId => quantity) for the checkout. It contains no price:
-     * CheckoutService re-reads everything from the database.
+     * Raw cart (ticketTypeId => quantity) for the checkout. It contains no
+     * price: CheckoutService re-reads everything from the database.
      *
      * @return array<int, int>
      */
@@ -158,7 +167,13 @@ class CartService
      */
     private function getRawCart(): array
     {
-        $raw = $this->getSession()->get(self::SESSION_KEY, []);
+        $session = $this->getSession();
+        if ($session->has(self::LEGACY_SESSION_KEY)) {
+            // Cart from before ticket types (eventId => quantity): drop it.
+            $session->remove(self::LEGACY_SESSION_KEY);
+        }
+
+        $raw = $session->get(self::SESSION_KEY, []);
         if (!\is_array($raw)) {
             return [];
         }
