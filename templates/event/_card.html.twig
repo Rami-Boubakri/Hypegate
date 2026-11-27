@@ -1,0 +1,56 @@
+{# Reusable event card. Needs: event #}
+{% set noTickets = event.ticketTypes is empty %}
+{% set almostFull = not noTickets and not event.soldOut and event.ticketsLeft <= 10 %}
+
+<article class="card h-100 hg-event-card hg-card-hover position-relative">
+    <div class="hg-poster position-relative">
+        {# The fallback always renders. The poster sits on top of it and is hidden
+           by the image-fallback controller if the file is missing. #}
+        <div class="hg-poster-fallback" aria-hidden="true">{{ event.category.name|first|upper }}</div>
+        {% if event.posterFilename %}
+            <img src="{{ asset('uploads/posters/' ~ event.posterFilename) }}"
+                 alt="" loading="lazy"
+                 class="hg-poster-img"
+                 data-controller="image-fallback"
+                 data-action="error->image-fallback#hide">
+        {% endif %}
+
+        <div class="hg-poster-badges">
+            <span class="badge rounded-pill hg-badge-category">{{ event.category.name }}</span>
+            {% if event.soldOut %}
+                <span class="badge rounded-pill text-bg-secondary badge-sold-out">Sold out</span>
+            {% elseif almostFull %}
+                <span class="badge rounded-pill hg-badge-hot">Almost full</span>
+            {% endif %}
+        </div>
+
+        <time class="hg-date-chip" datetime="{{ event.startAt|date('c') }}">
+            <span class="hg-date-day">{{ event.startAt|date('d') }}</span>
+            <span class="hg-date-month">{{ event.startAt|date('M') }}</span>
+        </time>
+    </div>
+
+    <div class="card-body d-flex flex-column">
+        <h2 class="h5 card-title mb-1">
+            <a href="{{ path('app_event_show', {slug: event.slug}) }}" class="stretched-link text-reset text-decoration-none" data-event-title>{{ event.title }}</a>
+        </h2>
+        <p class="small text-body-secondary mb-3">
+            {{ event.venue.name }}, {{ event.venue.city }} · {{ event.startAt|date('D H:i') }}
+        </p>
+
+        <div class="mt-auto d-flex justify-content-between align-items-center small">
+            {% if noTickets %}
+                <span class="tickets-unavailable text-body-secondary">Tickets not available yet</span>
+            {% else %}
+                {% if event.lowestTicketPrice == 0 %}
+                    <span class="event-price fw-semibold hg-price">Free tickets</span>
+                {% else %}
+                    <span class="event-price fw-semibold hg-price">From {{ event.lowestTicketPrice|price }}</span>
+                {% endif %}
+                {% if not event.soldOut %}
+                    <span class="tickets-left text-body-secondary">{{ event.ticketsLeft }} ticket{{ event.ticketsLeft != 1 ? 's' }} left</span>
+                {% endif %}
+            {% endif %}
+        </div>
+    </div>
+</article>

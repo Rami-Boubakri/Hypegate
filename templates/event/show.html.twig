@@ -1,79 +1,124 @@
 {% extends 'base.html.twig' %}
 
 {% block title %}{{ event.title }}{% endblock %}
+{% block meta_description %}{{ event.title }} at {{ event.venue.name }}, {{ event.venue.city }} on {{ event.startAt|date('d M Y') }}. Book your tickets on Hypegate.{% endblock %}
 
 {% block body %}
-    <h1>{{ event.title }}</h1>
+{% set bookable = event.endAt > date() and event.ticketTypes is not empty %}
 
+<section class="hg-event-hero">
     {% if event.posterFilename %}
-        <p>
-            <img src="{{ asset('uploads/posters/' ~ event.posterFilename) }}" alt="{{ event.title }}">
+        <img src="{{ asset('uploads/posters/' ~ event.posterFilename) }}" alt="" class="hg-event-hero-bg" aria-hidden="true">
+    {% endif %}
+    <div class="container position-relative py-5">
+        <nav aria-label="Breadcrumb">
+            <ol class="breadcrumb small mb-3">
+                <li class="breadcrumb-item"><a href="{{ path('app_event_index') }}">Events</a></li>
+                <li class="breadcrumb-item">{{ event.category.name }}</li>
+                <li class="breadcrumb-item active" aria-current="page">{{ event.title }}</li>
+            </ol>
+        </nav>
+        <span class="badge rounded-pill hg-badge-category mb-3">{{ event.category.name }}</span>
+        <h1 class="display-5 fw-bold mb-3">{{ event.title }}</h1>
+        <p class="lead mb-0">
+            <time datetime="{{ event.startAt|date('c') }}">{{ event.startAt|date('l d F Y, H:i') }}</time>
+            · {{ event.venue.name }}, {{ event.venue.city }}
         </p>
-    {% endif %}
+    </div>
+</section>
 
-    <p>{{ event.description }}</p>
-
-    <ul>
-        <li>Category: {{ event.category.name }}</li>
-        <li>Venue: {{ event.venue.name }}, {{ event.venue.address }}, {{ event.venue.city }}</li>
-        <li>Starts: {{ event.startAt|date('Y-m-d H:i') }}</li>
-        <li>Ends: {{ event.endAt|date('Y-m-d H:i') }}</li>
-    </ul>
-
-    <h2>Tickets</h2>
-
-    {% if event.ticketTypes is empty %}
-        {# No ticket types yet: the event cannot be booked, so no form. #}
-        <p class="tickets-unavailable">Tickets not available yet.</p>
-    {% else %}
-        <table>
-            <thead>
-                <tr>
-                    <th>Ticket</th>
-                    <th>Price</th>
-                    <th>Tickets left</th>
-                    <th></th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for ticketType in event.ticketTypes %}
-                    <tr>
-                        <td>{{ ticketType.name }}</td>
-                        <td>{{ ticketType.price|price }}</td>
-                        <td>
-                            {% if ticketType.soldOut %}
-                                <span class="badge-sold-out">Sold out</span>
-                            {% else %}
-                                {{ ticketType.ticketsLeft }}
-                            {% endif %}
-                        </td>
-                        <td>
-                            {% if event.endAt > date() and not ticketType.soldOut %}
-                                {% if app.user %}
-                                    {# One form per ticket type. The CSRF token is tied to the
-                                       ticket type id, so it cannot be reused for another one. #}
-                                    <form method="post" action="{{ path('app_cart_add', {id: ticketType.id}) }}">
-                                        <input type="hidden" name="_token" value="{{ csrf_token('cart_add_' ~ ticketType.id) }}">
-                                        <label for="quantity-{{ ticketType.id }}">Tickets</label>
-                                        <input type="number" id="quantity-{{ ticketType.id }}" name="quantity" value="1" min="1" max="{{ min(constant('App\\Service\\CartService::MAX_QUANTITY'), ticketType.ticketsLeft) }}" required>
-                                        <button type="submit">Add to cart</button>
-                                    </form>
-                                {% endif %}
-                            {% endif %}
-                        </td>
-                    </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-
-        {% if event.endAt > date() %}
-            {% if app.user %}
-                <p><a href="{{ path('app_cart_index') }}">View my cart</a></p>
-            {% else %}
-                <p><a href="{{ path('app_login') }}">Log in</a> to add tickets to your cart.</p>
+<div class="container py-5">
+    <div class="row g-5">
+        <div class="col-lg-8">
+            {% if event.posterFilename %}
+                <img src="{{ asset('uploads/posters/' ~ event.posterFilename) }}" alt="Poster for {{ event.title }}" class="img-fluid rounded-4 mb-4 hg-event-poster">
             {% endif %}
-        {% endif %}
-    {% endif %}
 
-    <p><a href="{{ path('app_event_index') }}">Back to events</a></p>
+            <h2 class="h4 mb-3">About this event</h2>
+            <p class="mb-5">{{ event.description|nl2br }}</p>
+
+            <h2 class="h4 mb-3" id="tickets">Tickets</h2>
+
+            {% if event.ticketTypes is empty %}
+                {# No ticket types yet: the event cannot be booked, so no form. #}
+                <div class="hg-empty p-4 text-center">
+                    <p class="tickets-unavailable mb-0">Tickets not available yet.</p>
+                </div>
+            {% else %}
+                <div class="table-responsive hg-ticket-table">
+                    <table class="table align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th scope="col">Ticket</th>
+                                <th scope="col">Price</th>
+                                <th scope="col">Tickets left</th>
+                                <th scope="col"><span class="visually-hidden">Add to cart</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for ticketType in event.ticketTypes %}
+                                <tr class="{{ ticketType.soldOut ? 'opacity-50' }}">
+                                    <td class="fw-semibold">{{ ticketType.name }}</td>
+                                    <td class="hg-price fw-semibold">{{ ticketType.price|price }}</td>
+                                    <td>
+                                        {% if ticketType.soldOut %}
+                                            <span class="badge rounded-pill text-bg-secondary badge-sold-out">Sold out</span>
+                                        {% elseif ticketType.ticketsLeft <= 10 %}
+                                            <span class="badge rounded-pill hg-badge-hot">{{ ticketType.ticketsLeft }} left</span>
+                                        {% else %}
+                                            {{ ticketType.ticketsLeft }}
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-end">
+                                        {% if event.endAt > date() and not ticketType.soldOut and app.user %}
+                                            {# One form per ticket type. The CSRF token is tied to the
+                                               ticket type id, so it cannot be reused for another one. #}
+                                            <form method="post" action="{{ path('app_cart_add', {id: ticketType.id}) }}" class="d-flex justify-content-end align-items-center gap-2">
+                                                <input type="hidden" name="_token" value="{{ csrf_token('cart_add_' ~ ticketType.id) }}">
+                                                <label for="quantity-{{ ticketType.id }}" class="visually-hidden">Tickets for {{ ticketType.name }}</label>
+                                                <input type="number" id="quantity-{{ ticketType.id }}" name="quantity" value="1" min="1"
+                                                       max="{{ min(constant('App\\Service\\CartService::MAX_QUANTITY'), ticketType.ticketsLeft) }}"
+                                                       class="form-control form-control-sm hg-qty" required>
+                                                <button type="submit" class="btn btn-primary btn-sm text-nowrap">Add to cart</button>
+                                            </form>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endif %}
+        </div>
+
+        <aside class="col-lg-4">
+            <div class="card hg-sticky-box p-4">
+                {% if event.ticketTypes is not empty %}
+                    <p class="small text-body-secondary mb-1">Tickets from</p>
+                    <p class="h3 fw-bold hg-price mb-3">
+                        {{ event.lowestTicketPrice == 0 ? 'Free' : event.lowestTicketPrice|price }}
+                    </p>
+                {% endif %}
+
+                <ul class="list-unstyled small mb-4 hg-info-list">
+                    <li><span aria-hidden="true">📅</span> {{ event.startAt|date('D d M Y, H:i') }} to {{ event.endAt|date('H:i') }}</li>
+                    <li><span aria-hidden="true">📍</span> {{ event.venue.name }}, {{ event.venue.address }}, {{ event.venue.city }}</li>
+                    <li><span aria-hidden="true">🎭</span> {{ event.category.name }}</li>
+                </ul>
+
+                {% if not bookable %}
+                    <p class="text-body-secondary mb-0">{{ event.endAt <= date() ? 'This event has ended.' : 'Booking opens soon.' }}</p>
+                {% elseif event.soldOut %}
+                    <button class="btn btn-secondary w-100" disabled>Sold out</button>
+                {% elseif app.user %}
+                    <a href="#tickets" class="btn btn-primary w-100 mb-2">Choose tickets</a>
+                    <a href="{{ path('app_cart_index') }}" class="btn btn-outline-primary w-100">View my cart</a>
+                {% else %}
+                    <a href="{{ path('app_login') }}" class="btn btn-primary w-100 mb-2">Log in to book</a>
+                    <p class="small text-body-secondary text-center mb-0"><a href="{{ path('app_login') }}">Log in</a> to add tickets to your cart.</p>
+                {% endif %}
+            </div>
+        </aside>
+    </div>
+</div>
 {% endblock %}

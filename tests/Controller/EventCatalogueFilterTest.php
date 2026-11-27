@@ -255,13 +255,13 @@ class EventCatalogueFilterTest extends WebTestCase
      */
     private function titles(Crawler $crawler): array
     {
-        return $crawler->filter('#main-content ul li > a')->each(static fn (Crawler $link): string => $link->text());
+        return $crawler->filter('[data-event-title]')->each(static fn (Crawler $link): string => $link->text());
     }
 
     private function card(Crawler $crawler, string $title): string
     {
-        return $crawler->filter('#main-content ul li')->reduce(
-            static fn (Crawler $li): bool => $li->filter('a')->count() > 0 && $li->filter('a')->text() === $title,
+        return $crawler->filter('article.hg-event-card')->reduce(
+            static fn (Crawler $card): bool => $card->filter('[data-event-title]')->text() === $title,
         )->text();
     }
 

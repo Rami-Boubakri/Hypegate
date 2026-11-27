@@ -1,36 +1,104 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Welcome to Hypegate{% endblock %}
+{% block title %}Discover events in Tunisia{% endblock %}
+{% block meta_description %}Find concerts, tech meetups, sports and more across Tunisia, and book your tickets in seconds on Hypegate.{% endblock %}
 
 {% block body %}
-    <h1>Welcome to Hypegate</h1>
+<section class="hg-hero">
+    <div class="hg-hero-orb hg-hero-orb-1" aria-hidden="true"></div>
+    <div class="hg-hero-orb hg-hero-orb-2" aria-hidden="true"></div>
 
-    {% if app.user %}
-        <p>Logged in as {{ app.user.userIdentifier }}</p>
-        {% if app.user.isVerified %}
-            <p>Your email is verified.</p>
-        {% else %}
-            <p>Your email is not verified yet. Check your inbox for the confirmation link.</p>
-            {{ include('registration/_resend_verification.html.twig') }}
+    <div class="container position-relative py-5 py-lg-6 text-center">
+        <p class="hg-eyebrow mb-3">Concerts · Tech · Sports · Culture</p>
+        <h1 class="display-3 fw-bold mb-3">Your next <span class="hg-brand">unforgettable night</span> starts here</h1>
+        <p class="lead text-body-secondary mx-auto mb-4 hg-hero-lead">Discover the best events across Tunisia and book your tickets in a few clicks.</p>
+
+        <form action="{{ path('app_event_index') }}" method="get" role="search" class="hg-hero-search mx-auto">
+            <label for="hero-q" class="visually-hidden">Search events</label>
+            <input type="search" id="hero-q" name="q" maxlength="100" placeholder="Search an artist, a meetup, a match…" class="form-control form-control-lg">
+            <button type="submit" class="btn btn-primary btn-lg">Search</button>
+        </form>
+
+        {% if categories is not empty %}
+            <ul class="list-unstyled d-flex flex-wrap justify-content-center gap-2 mt-4 mb-0" aria-label="Browse by category">
+                {% for category in categories %}
+                    <li><a href="{{ path('app_event_index', {category: category.slug}) }}" class="hg-chip">{{ category.name }}</a></li>
+                {% endfor %}
+            </ul>
         {% endif %}
-        <p>
-            <a href="{{ path('app_event_index') }}">Events</a>
-            |
-            <a href="{{ path('app_cart_index') }}">Cart ({{ cart_count() }})</a>
-            |
-            <a href="{{ path('app_reservation_index') }}">My reservations</a>
-            |
-            <a href="{{ path('app_profile') }}">My profile</a>
-            |
-            {{ include('security/_logout_form.html.twig') }}
-        </p>
-    {% else %}
-        <p>
-            <a href="{{ path('app_event_index') }}">Events</a>
-            |
-            <a href="{{ path('app_login') }}">Login</a>
-            or
-            <a href="{{ path('app_register') }}">Register</a>
-        </p>
+    </div>
+</section>
+
+<div class="container py-5">
+    {% if app.user %}
+        <section class="card hg-welcome p-4 mb-5" aria-labelledby="welcome-title">
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+                <div>
+                    <h2 class="h5 mb-1" id="welcome-title">Welcome back{{ app.user.firstName is defined and app.user.firstName ? ', ' ~ app.user.firstName }} 👋</h2>
+                    <p class="small text-body-secondary mb-0">Logged in as {{ app.user.userIdentifier }}</p>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                    <a href="{{ path('app_cart_index') }}" class="btn btn-outline-primary btn-sm">Cart ({{ cart_count() }})</a>
+                    <a href="{{ path('app_reservation_index') }}" class="btn btn-outline-primary btn-sm">My reservations</a>
+                    <a href="{{ path('app_profile') }}" class="btn btn-outline-primary btn-sm">My profile</a>
+                </div>
+            </div>
+
+            {% if app.user.isVerified %}
+                <p class="small text-success mb-0 mt-3">Your email is verified.</p>
+            {% else %}
+                <div class="alert alert-warning d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-2 mb-0 mt-3">
+                    <span>Your email is not verified yet. Check your inbox for the confirmation link.</span>
+                    {{ include('registration/_resend_verification.html.twig') }}
+                </div>
+            {% endif %}
+        </section>
     {% endif %}
+
+    <section aria-labelledby="upcoming-title" class="mb-5">
+        <div class="d-flex justify-content-between align-items-end mb-4">
+            <h2 class="h3 fw-bold mb-0" id="upcoming-title">Upcoming events</h2>
+            <a href="{{ path('app_event_index') }}" class="fw-semibold">See all events →</a>
+        </div>
+
+        {% if upcoming is empty %}
+            <div class="hg-empty p-5 text-center">
+                <p class="mb-0">No upcoming events right now. Check back soon!</p>
+            </div>
+        {% else %}
+            <ul class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-4 list-unstyled">
+                {% for event in upcoming %}
+                    <li class="col">{{ include('event/_card.html.twig') }}</li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+    </section>
+
+    <section aria-labelledby="how-title">
+        <h2 class="h3 fw-bold mb-4 text-center" id="how-title">How it works</h2>
+        <ol class="row g-4 list-unstyled mb-0">
+            <li class="col-md-4">
+                <div class="card h-100 p-4 hg-step">
+                    <span class="hg-step-num" aria-hidden="true">1</span>
+                    <h3 class="h5">Discover</h3>
+                    <p class="text-body-secondary mb-0">Filter by city, date, category or price to find your vibe.</p>
+                </div>
+            </li>
+            <li class="col-md-4">
+                <div class="card h-100 p-4 hg-step">
+                    <span class="hg-step-num" aria-hidden="true">2</span>
+                    <h3 class="h5">Book</h3>
+                    <p class="text-body-secondary mb-0">Pick your tickets, add them to your cart and confirm your reservation.</p>
+                </div>
+            </li>
+            <li class="col-md-4">
+                <div class="card h-100 p-4 hg-step">
+                    <span class="hg-step-num" aria-hidden="true">3</span>
+                    <h3 class="h5">Enjoy</h3>
+                    <p class="text-body-secondary mb-0">Find all your tickets in one place and show up ready.</p>
+                </div>
+            </li>
+        </ol>
+    </section>
+</div>
 {% endblock %}
