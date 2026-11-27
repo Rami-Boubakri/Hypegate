@@ -6,11 +6,15 @@
     <h1>Events</h1>
 
     {{ form_start(searchForm) }}
+        {# GET form: filters stay in the URL, so pagination links keep them. #}
         {{ form_row(searchForm.q) }}
         {{ form_row(searchForm.category) }}
         {{ form_row(searchForm.city) }}
         {{ form_row(searchForm.from) }}
         {{ form_row(searchForm.to) }}
+        {{ form_row(searchForm.maxPrice) }}
+        {{ form_row(searchForm.minTickets) }}
+        {{ form_row(searchForm.availableOnly) }}
         <button type="submit">Search</button>
     {{ form_end(searchForm) }}
 
@@ -28,7 +32,22 @@
                     — {{ event.category.name }}
                     — {{ event.venue.name }}, {{ event.venue.city }}
                     — {{ event.startAt|date('Y-m-d H:i') }}
-                    — {{ event.price|price }}
+                    —
+                    {% if event.ticketTypes is empty %}
+                        <span class="tickets-unavailable">Tickets not available yet</span>
+                    {% else %}
+                        {% if event.lowestTicketPrice == 0 %}
+                            <span class="event-price">Free tickets</span>
+                        {% else %}
+                            <span class="event-price">From {{ event.lowestTicketPrice|price }}</span>
+                        {% endif %}
+                        —
+                        {% if event.soldOut %}
+                            <span class="badge-sold-out">Sold out</span>
+                        {% else %}
+                            <span class="tickets-left">{{ event.ticketsLeft }} ticket{% if event.ticketsLeft != 1 %}s{% endif %} left</span>
+                        {% endif %}
+                    {% endif %}
                 </li>
             {% endfor %}
         </ul>
