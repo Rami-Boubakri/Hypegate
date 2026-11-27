@@ -1,0 +1,103 @@
+{% extends '@EasyAdmin/page/content.html.twig' %}
+
+{% block content_title %}Dashboard statistics{% endblock %}
+
+{% block head_javascript %}
+    {{ parent() }}
+    {{ importmap('admin-dashboard') }}
+{% endblock %}
+
+{% block main %}
+    <h2 class="h4">Confirmed revenue by day</h2>
+
+    {% if dailyRevenue is empty %}
+        <p>No confirmed reservations yet.</p>
+    {% else %}
+        <div class="mb-4">
+            <canvas role="img" aria-label="Confirmed revenue by day"
+                    data-dashboard-chart="{{ {
+                        type: 'bar',
+                        label: 'Revenue (TND)',
+                        labels: dailyRevenue|map(row => row.day),
+                        values: dailyRevenue|map(row => row.revenue / 1000)
+                    }|json_encode|e('html_attr') }}"></canvas>
+        </div>
+
+        <div class="table-responsive mb-4">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th scope="col">Date</th>
+                        <th scope="col">Revenue (TND)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in dailyRevenue %}
+                        <tr>
+                            <td>{{ row.day }}</td>
+                            <td>{{ (row.revenue / 1000)|number_format(3, '.', ' ') }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+
+    <h2 class="h4">Ticket sales and venue fill rate</h2>
+
+    {% if eventSales is empty %}
+        <p>No confirmed ticket sales yet.</p>
+    {% else %}
+        <div class="row g-3 mb-4">
+            <div class="col-lg-6">
+                <canvas role="img" aria-label="Tickets sold by event"
+                        data-dashboard-chart="{{ {
+                            type: 'bar',
+                            label: 'Tickets sold',
+                            labels: eventSales|map(event => event.title),
+                            values: eventSales|map(event => event.ticketsSold)
+                        }|json_encode|e('html_attr') }}"></canvas>
+            </div>
+
+            <div class="col-lg-6">
+                <canvas role="img" aria-label="Venue fill rate by event"
+                        data-dashboard-chart="{{ {
+                            type: 'bar',
+                            label: 'Venue fill rate (%)',
+                            labels: eventSales|map(event => event.title),
+                            values: eventSales|map(event => event.venueCapacity > 0 ? 100 * event.ticketsSold / event.venueCapacity : null),
+                            max: 100
+                        }|json_encode|e('html_attr') }}"></canvas>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th scope="col">Event</th>
+                        <th scope="col">Tickets sold</th>
+                        <th scope="col">Venue capacity</th>
+                        <th scope="col">Fill rate</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for event in eventSales %}
+                        <tr>
+                            <td>{{ event.title }}</td>
+                            <td>{{ event.ticketsSold }}</td>
+                            <td>{{ event.venueCapacity }}</td>
+                            <td>
+                                {% if event.venueCapacity > 0 %}
+                                    {{ (100 * event.ticketsSold / event.venueCapacity)|number_format(1) }}%
+                                {% else %}
+                                    —
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+{% endblock %}

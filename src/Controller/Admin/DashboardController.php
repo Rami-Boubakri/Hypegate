@@ -2,6 +2,7 @@
 
 namespace App\Controller\Admin;
 
+use App\Repository\ReservationRepository;
 use EasyCorp\Bundle\EasyAdminBundle\Attribute\AdminDashboard;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Dashboard;
 use EasyCorp\Bundle\EasyAdminBundle\Config\MenuItem;
@@ -11,9 +12,17 @@ use Symfony\Component\HttpFoundation\Response;
 #[AdminDashboard(routePath: '/admin', routeName: 'admin')]
 class DashboardController extends AbstractDashboardController
 {
+    public function __construct(
+        private readonly ReservationRepository $reservationRepository,
+    ) {
+    }
+
     public function index(): Response
     {
-        return $this->redirectToRoute('admin_category_index');
+        return $this->render('admin/dashboard.html.twig', [
+            'dailyRevenue' => $this->reservationRepository->findDailyConfirmedRevenue(),
+            'eventSales' => $this->reservationRepository->findConfirmedTicketSalesByEvent(),
+        ]);
     }
 
     public function configureDashboard(): Dashboard

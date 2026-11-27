@@ -70,6 +70,22 @@ class AppFixtures extends Fixture
             $users[$email] = $user;
         }
 
+        $adminPassword = $_SERVER['HYPEGATE_DEMO_ADMIN_PASSWORD']
+            ?? $_ENV['HYPEGATE_DEMO_ADMIN_PASSWORD']
+            ?? '';
+
+        if ($adminPassword !== '') {
+            $admin = new User();
+            $admin->setEmail('admin@example.com');
+            $admin->setFirstName('Demo');
+            $admin->setLastName('Admin');
+            $admin->setRoles(['ROLE_ADMIN']);
+            $admin->setIsVerified(true);
+            $admin->setPassword($this->passwordHasher->hashPassword($admin, $adminPassword));
+
+            $manager->persist($admin);
+        }
+
         return $users;
     }
 
