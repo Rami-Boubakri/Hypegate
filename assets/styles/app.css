@@ -326,3 +326,89 @@ h1, h2, h3, h4, .navbar-brand {
 }
 
 .hg-date-month { display: block; }
+
+/* Home */
+.hg-hero {
+  position: relative;
+  overflow: hidden;
+  border-bottom: 1px solid var(--hg-border);
+}
+
+.py-lg-6 { }
+@media (min-width: 992px) { .py-lg-6 { padding-top: 6rem !important; padding-bottom: 6rem !important; } }
+
+.hg-hero-orb {
+  position: absolute;
+  width: 480px;
+  height: 480px;
+  border-radius: 50%;
+  filter: blur(90px);
+  opacity: .45;
+  animation: hg-float 14s ease-in-out infinite alternate;
+}
+.hg-hero-orb-1 { background: var(--bs-primary); top: -160px; left: -120px; }
+.hg-hero-orb-2 { background: #D6135F; bottom: -200px; right: -120px; animation-delay: -7s; }
+[data-bs-theme="light"] .hg-hero-orb { opacity: .25; }
+
+@keyframes hg-float {
+  from { transform: translate(0, 0) scale(1); }
+  to   { transform: translate(60px, 40px) scale(1.15); }
+}
+
+.hg-eyebrow {
+  font-size: .8rem;
+  font-weight: 600;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--bs-primary);
+}
+
+.hg-hero-lead { max-width: 38rem; }
+
+.hg-hero-search {
+  display: flex;
+  gap: .5rem;
+  max-width: 40rem;
+  padding: .4rem;
+  border: 1px solid var(--hg-border);
+  border-radius: 1rem;
+  background: var(--hg-surface);
+  box-shadow: 0 20px 50px -20px rgba(91, 61, 245, .45);
+}
+.hg-hero-search .form-control { border: 0; background: transparent; box-shadow: none; }
+
+.hg-chip {
+  display: inline-block;
+  padding: .4rem .9rem;
+  border: 1px solid var(--hg-border);
+  border-radius: 999px;
+  background: var(--hg-surface);
+  color: var(--bs-body-color);
+  font-size: .875rem;
+  font-weight: 500;
+  text-decoration: none;
+  transition: border-color .15s, color .15s, transform .15s;
+}
+.hg-chip:hover { border-color: var(--bs-primary); color: var(--bs-primary); transform: translateY(-2px); }
+
+.hg-welcome { border-left: 4px solid var(--bs-primary); }
+
+.hg-step { position: relative; overflow: hidden; }
+.hg-step-num {
+  position: absolute;
+  top: -.5rem;
+  right: 1rem;
+  font-size: 5rem;
+  font-weight: 800;
+  line-height: 1;
+  opacity: .08;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hg-hero-orb { animation: none; }
+  .hg-chip:hover { transform: none; }
+}
+
+@media (max-width: 575.98px) {
+  .hg-hero-search { flex-direction: column; }
+}
