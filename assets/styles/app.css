@@ -423,3 +423,30 @@ h1, h2, h3, h4, .navbar-brand {
   --bs-btn-active-border-color: var(--bs-primary);
   --bs-btn-active-color: #fff;
 }
+
+/* Cart */
+.min-w-0 { min-width: 0; }
+
+.hg-cart-thumb {
+  width: 96px;
+  aspect-ratio: 1;
+  border-radius: .75rem;
+  overflow: hidden;
+}
+.hg-cart-thumb .hg-poster-fallback { font-size: 2rem; }
+
+.hg-cart-item { transition: border-color .15s; }
+.hg-cart-item:hover { border-color: var(--bs-primary); }
+
+.hg-summary > div { padding: .35rem 0; }
+.hg-summary-total {
+  margin-top: .5rem;
+  padding-top: .75rem !important;
+  border-top: 1px solid var(--hg-border);
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+@media (max-width: 575.98px) {
+  .hg-cart-thumb { width: 64px; }
+}
