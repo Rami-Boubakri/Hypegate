@@ -450,3 +450,17 @@ h1, h2, h3, h4, .navbar-brand {
 @media (max-width: 575.98px) {
   .hg-cart-thumb { width: 64px; }
 }
+
+/* Auth pages */
+.hg-auth { max-width: 1000px; margin: 0 auto; }
+
+.hg-auth-aside {
+  position: relative;
+  overflow: hidden;
+  flex-direction: column;
+  min-height: 560px;
+  background: linear-gradient(135deg, #2a1a6e 0%, #0B0B12 60%, #4a0d2a 100%);
+  color: #F4F4F8;
+}
+.hg-auth-aside .hg-eyebrow { color: #C8FF4D; }
+.hg-auth-points li { padding: .4rem 0; opacity: .9; }
