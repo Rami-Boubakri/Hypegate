@@ -1,0 +1,2 @@
+{% set badgeClass = {confirmed: 'text-bg-success', pending: 'text-bg-warning', cancelled: 'text-bg-secondary'}[reservation.status.value] ?? 'text-bg-secondary' %}
+<span class="badge rounded-pill {{ badgeClass }}">{{ reservation.status.name }}</span>

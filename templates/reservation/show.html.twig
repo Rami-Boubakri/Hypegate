@@ -3,74 +3,68 @@
 {% block title %}Reservation {{ reservation.reference }}{% endblock %}
 
 {% block body %}
-    <h1>Reservation {{ reservation.reference }}</h1>
+<div class="container py-5">
+    <nav aria-label="Breadcrumb">
+        <ol class="breadcrumb small mb-3">
+            <li class="breadcrumb-item"><a href="{{ path('app_reservation_index') }}">My tickets</a></li>
+            <li class="breadcrumb-item active" aria-current="page">{{ reservation.reference }}</li>
+        </ol>
+    </nav>
 
-    <p>
-        Booked on {{ reservation.createdAt|date('Y-m-d H:i') }}
-        — Status: <strong>{{ reservation.status.name }}</strong>
-        — {{ reservation.ticketCount }} ticket{% if reservation.ticketCount != 1 %}s{% endif %}
+    <div class="d-flex flex-wrap align-items-center gap-3 mb-2">
+        <h1 class="h2 fw-bold mb-0">Reservation {{ reservation.reference }}</h1>
+        {{ include('reservation/_status_badge.html.twig') }}
+    </div>
+    <p class="text-body-secondary mb-4">
+        Booked on {{ reservation.createdAt|date('d M Y, H:i') }}
+        · {{ reservation.ticketCount }} ticket{% if reservation.ticketCount != 1 %}s{% endif %}
+        · Total <span class="fw-semibold hg-price">{{ reservation.totalAmount|price }}</span>
     </p>
 
-    <table>
-        <thead>
-            <tr>
-                <th>Event</th>
-                <th>Ticket</th>
-                <th>Venue</th>
-                <th>Date</th>
-                <th>Unit price</th>
-                <th>Quantity</th>
-                <th>Subtotal</th>
-                <th>Ticket code</th>
-                <th>QR ticket</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for item in reservation.items %}
-                <tr>
-                    <td>{{ item.event.title }}</td>
-                    <td>{{ item.ticketType ? item.ticketType.name : '—' }}</td>
-                    <td>{{ item.event.venue.name }}, {{ item.event.venue.city }}</td>
-                    <td>{{ item.event.startAt|date('Y-m-d H:i') }}</td>
-                    <td>{{ item.unitPrice|price }}</td>
-                    <td>{{ item.quantity }}</td>
-                    <td>{{ item.subtotal|price }}</td>
-                    <td><code>{{ item.ticketCode }}</code></td>
-                    <td>
-                        {% if reservation.status.value == 'confirmed' and qrCodes[item.ticketCode] is defined %}
-                            <img
-                                src="{{ qrCodes[item.ticketCode] }}"
-                                alt="QR code for ticket {{ item.ticketCode }}"
-                                width="140"
-                                height="140"
-                            >
-                        {% elseif reservation.status.value == 'cancelled' %}
-                            <span>Ticket cancelled</span>
-                        {% else %}
-                            <span>Available once confirmed</span>
-                        {% endif %}
-                    </td>
-                </tr>
-            {% endfor %}
-        </tbody>
-        <tfoot>
-            <tr>
-                <th colspan="6">Total</th>
-                <th colspan="3">{{ reservation.totalAmount|price }}</th>
-            </tr>
-        </tfoot>
-    </table>
+    <ul class="list-unstyled d-grid gap-4 mb-5">
+        {% for item in reservation.items %}
+            <li class="hg-ticket {{ reservation.status.value == 'cancelled' ? 'hg-ticket-cancelled' }}">
+                <div class="hg-ticket-main p-4">
+                    <p class="hg-eyebrow mb-2">{{ item.ticketType ? item.ticketType.name : '—' }} · {{ item.quantity }} × {{ item.unitPrice|price }}</p>
+                    <h2 class="h4 fw-bold mb-3">{{ item.event.title }}</h2>
+                    <dl class="row small mb-0 g-2">
+                        <dt class="col-sm-3 text-body-secondary fw-normal">Date</dt>
+                        <dd class="col-sm-9 mb-0"><time datetime="{{ item.event.startAt|date('c') }}">{{ item.event.startAt|date('l d F Y, H:i') }}</time></dd>
+                        <dt class="col-sm-3 text-body-secondary fw-normal">Venue</dt>
+                        <dd class="col-sm-9 mb-0">{{ item.event.venue.name }}, {{ item.event.venue.city }}</dd>
+                        <dt class="col-sm-3 text-body-secondary fw-normal">Subtotal</dt>
+                        <dd class="col-sm-9 mb-0">{{ item.subtotal|price }}</dd>
+                        <dt class="col-sm-3 text-body-secondary fw-normal">Ticket code</dt>
+                        <dd class="col-sm-9 mb-0"><code>{{ item.ticketCode }}</code></dd>
+                    </dl>
+                </div>
+
+                <div class="hg-ticket-stub p-4">
+                    {% if reservation.status.value == 'confirmed' and qrCodes[item.ticketCode] is defined %}
+                        <img src="{{ qrCodes[item.ticketCode] }}" alt="QR code for ticket {{ item.ticketCode }}" width="140" height="140" class="hg-qr">
+                        <p class="small text-body-secondary mt-2 mb-0">Show this at the entrance</p>
+                    {% elseif reservation.status.value == 'cancelled' %}
+                        <span class="fw-semibold">Ticket cancelled</span>
+                    {% else %}
+                        <span class="text-body-secondary small">Available once confirmed</span>
+                    {% endif %}
+                </div>
+            </li>
+        {% endfor %}
+    </ul>
 
     {% if is_granted('CANCEL', reservation) %}
-        <form method="post" action="{{ path('app_reservation_cancel', {reference: reservation.reference}) }}">
+        <form method="post" action="{{ path('app_reservation_cancel', {reference: reservation.reference}) }}"
+              data-controller="confirm"
+              data-confirm-message-value="Cancel reservation {{ reservation.reference }}? This cannot be undone."
+              data-action="submit->confirm#ask">
             <input type="hidden" name="_token" value="{{ csrf_token('cancel_reservation_' ~ reservation.reference) }}">
-            <button type="submit">Cancel reservation</button>
+            <button type="submit" class="btn btn-outline-danger">Cancel reservation</button>
         </form>
     {% elseif reservation.status.value == 'cancelled' %}
-        <p>This reservation has been cancelled.</p>
+        <p class="text-body-secondary">This reservation has been cancelled.</p>
     {% elseif reservation.status.value == 'confirmed' %}
-        <p>This reservation can no longer be cancelled because an event has already started.</p>
+        <p class="text-body-secondary">This reservation can no longer be cancelled because an event has already started.</p>
     {% endif %}
-
-    <p><a href="{{ path('app_reservation_index') }}">Back to my reservations</a></p>
+</div>
 {% endblock %}
