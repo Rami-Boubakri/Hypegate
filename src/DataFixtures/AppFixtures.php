@@ -13,6 +13,8 @@ use App\Enum\EventStatus;
 use App\Enum\ReservationStatus;
 use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Persistence\ObjectManager;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 /**
@@ -23,13 +25,19 @@ use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
  * the recommended way to reset catalogue data. Use `--append` only if you
  * need to keep existing rows; it will fail if the unique emails or slugs
  * already exist.
+ *
+ * Demo posters live in src/DataFixtures/posters/ and are copied into the
+ * git-ignored public/uploads/posters/ on every load.
  */
 class AppFixtures extends Fixture
 {
     public const TEST_PASSWORD = 'Hypegate#Test2026!';
 
-    public function __construct(private UserPasswordHasherInterface $passwordHasher)
-    {
+    public function __construct(
+        private UserPasswordHasherInterface $passwordHasher,
+        #[Autowire('%kernel.project_dir%')]
+        private string $projectDir,
+    ) {
     }
 
     public function load(ObjectManager $manager): void
@@ -150,7 +158,7 @@ class AppFixtures extends Fixture
     {
         $events = [];
         $now = new \DateTimeImmutable('now');
-        $poster = 'placeholder.jpg';
+        $this->installFixturePosters();
 
         // 12 published upcoming events (more than one page at 9 per page).
         $publishedUpcoming = [
@@ -174,7 +182,7 @@ class AppFixtures extends Fixture
                 $slug,
                 $description,
                 $price,
-                $poster,
+                $this->posterFilename($slug, $category),
                 $now->modify($start),
                 $now->modify($end),
                 EventStatus::Published,
@@ -191,7 +199,7 @@ class AppFixtures extends Fixture
             'last-summer-jazz',
             'A jazz concert that already took place last month.',
             20000,
-            $poster,
+            $this->posterFilename('last-summer-jazz', 'music'),
             $now->modify('-40 days'),
             $now->modify('-40 days 4 hours'),
             EventStatus::Published,
@@ -205,7 +213,7 @@ class AppFixtures extends Fixture
             'secret-album-launch',
             'A draft event that is not ready for the public catalogue.',
             30000,
-            $poster,
+            $this->posterFilename('secret-album-launch', 'music'),
             $now->modify('+40 days'),
             $now->modify('+40 days 3 hours'),
             EventStatus::Draft,
@@ -219,7 +227,7 @@ class AppFixtures extends Fixture
             'cancelled-championship-final',
             'This championship final has been cancelled.',
             45000,
-            $poster,
+            $this->posterFilename('cancelled-championship-final', 'sports'),
             $now->modify('+9 days'),
             $now->modify('+9 days 5 hours'),
             EventStatus::Cancelled,
@@ -289,6 +297,41 @@ class AppFixtures extends Fixture
 
         $standard->setSold($quantity);
         $manager->persist($reservation);
+    }
+
+    /**
+     * Copy the bundled demo posters into the public uploads dir (git-ignored).
+     * Safe to run on every load: existing files are overwritten.
+     */
+    private function installFixturePosters(): void
+    {
+        $sourceDir = $this->projectDir.'/src/DataFixtures/posters';
+        $targetDir = $this->projectDir.'/public/uploads/posters';
+
+        $filesystem = new Filesystem();
+        $filesystem->mkdir($targetDir);
+
+        foreach (glob($sourceDir.'/*.jpg') ?: [] as $file) {
+            $filesystem->copy($file, $targetDir.'/'.basename($file), true);
+        }
+    }
+
+    /**
+     * The event's own poster when one is bundled, otherwise one from the same
+     * category, so the NOT NULL column is filled and no missing file is requested.
+     */
+    private function posterFilename(string $slug, string $category): string
+    {
+        $filename = $slug.'.jpg';
+        if (is_file($this->projectDir.'/src/DataFixtures/posters/'.$filename)) {
+            return $filename;
+        }
+
+        return match ($category) {
+            'sports' => 'sunday-football-cup.jpg',
+            'tech' => 'web-dev-meetup.jpg',
+            default => 'tunis-jazz-night.jpg',
+        };
     }
 
     private function makeEvent(

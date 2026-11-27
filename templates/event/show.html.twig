@@ -8,7 +8,7 @@
 
 <section class="hg-event-hero">
     {% if event.posterFilename %}
-        <img src="{{ asset('uploads/posters/' ~ event.posterFilename) }}" alt="" class="hg-event-hero-bg" aria-hidden="true">
+        <img src="{{ asset('uploads/posters/' ~ event.posterFilename) }}" alt="" class="hg-event-hero-bg" aria-hidden="true" data-controller="image-fallback" data-action="error->image-fallback#hide">
     {% endif %}
     <div class="container position-relative py-5">
         <nav aria-label="Breadcrumb">
@@ -31,7 +31,7 @@
     <div class="row g-5">
         <div class="col-lg-8">
             {% if event.posterFilename %}
-                <img src="{{ asset('uploads/posters/' ~ event.posterFilename) }}" alt="Poster for {{ event.title }}" class="img-fluid rounded-4 mb-4 hg-event-poster">
+                <img src="{{ asset('uploads/posters/' ~ event.posterFilename) }}" alt="Poster for {{ event.title }}" class="img-fluid rounded-4 mb-4 hg-event-poster" data-controller="image-fallback" data-action="error->image-fallback#hide">
             {% endif %}
 
             <h2 class="h4 mb-3">About this event</h2>
@@ -111,8 +111,7 @@
                 {% elseif event.soldOut %}
                     <button class="btn btn-secondary w-100" disabled>Sold out</button>
                 {% elseif app.user %}
-                    <a href="#tickets" class="btn btn-primary w-100 mb-2">Choose tickets</a>
-                    <a href="{{ path('app_cart_index') }}" class="btn btn-outline-primary w-100">View my cart</a>
+                    <a href="{{ path('app_cart_index') }}" class="btn btn-primary w-100">View my cart ({{ cart_count() }})</a>
                 {% else %}
                     <a href="{{ path('app_login') }}" class="btn btn-primary w-100 mb-2">Log in to book</a>
                     <p class="small text-body-secondary text-center mb-0"><a href="{{ path('app_login') }}">Log in</a> to add tickets to your cart.</p>

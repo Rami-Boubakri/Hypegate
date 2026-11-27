@@ -208,8 +208,8 @@ class TicketTypeCheckoutTest extends WebTestCase
         $this->assertSame(0, $this->em->getRepository(Reservation::class)->count([]));
 
         // Showing the cart removed the deleted line: only Standard is left.
-        $this->assertStringContainsString('Standard', $crawler->filter('table')->text());
-        $this->assertStringNotContainsString('VIP', $crawler->filter('table')->text());
+        $this->assertStringContainsString('Standard', $crawler->filter('[data-cart-items]')->text());
+        $this->assertStringNotContainsString('VIP', $crawler->filter('[data-cart-items]')->text());
 
         // Then the event is unpublished: its tickets disappear from the cart too.
         $this->em->getConnection()->executeStatement('UPDATE event SET status = ? WHERE id = ?', [EventStatus::Draft->value, $this->jazz->getId()]);

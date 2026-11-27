@@ -1,21 +1,38 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Register{% endblock %}
+{% form_theme registrationForm 'bootstrap_5_layout.html.twig' %}
+
+{% block title %}Create your account{% endblock %}
 
 {% block body %}
-    <h1>Register</h1>
+<div class="container py-5">
+    <div class="row g-0 card hg-auth overflow-hidden flex-row">
+        {{ include('security/_auth_aside.html.twig', {headline: 'Join Hypegate and never miss the hype.'}) }}
 
-    {{ form_errors(registrationForm) }}
+        <div class="col-lg-6 p-4 p-md-5">
+            <h1 class="h3 fw-bold mb-1">Create your account</h1>
+            <p class="text-body-secondary mb-4">Already have one? <a href="{{ path('app_login') }}">Log in</a></p>
 
-    {{ form_start(registrationForm) }}
-        {{ form_row(registrationForm.firstName) }}
-        {{ form_row(registrationForm.lastName) }}
-        {{ form_row(registrationForm.email) }}
-        {{ form_row(registrationForm.phone) }}
-        {{ form_row(registrationForm.plainPassword.first) }}
-        {{ form_row(registrationForm.plainPassword.second) }}
-        {{ form_row(registrationForm.agreeTerms) }}
+            {{ form_errors(registrationForm) }}
 
-        <button type="submit" class="btn">Register</button>
-    {{ form_end(registrationForm) }}
+            {{ form_start(registrationForm, {attr: {'data-controller': 'password-visibility', novalidate: 'novalidate'}}) }}
+                <div class="row g-3">
+                    <div class="col-sm-6">{{ form_row(registrationForm.firstName, {attr: {autocomplete: 'given-name'}}) }}</div>
+                    <div class="col-sm-6">{{ form_row(registrationForm.lastName, {attr: {autocomplete: 'family-name'}}) }}</div>
+                </div>
+                {{ form_row(registrationForm.email, {attr: {autocomplete: 'email'}}) }}
+                {{ form_row(registrationForm.phone, {attr: {autocomplete: 'tel'}}) }}
+                {{ form_row(registrationForm.plainPassword.first, {attr: {autocomplete: 'new-password'}}) }}
+                {{ form_row(registrationForm.plainPassword.second, {attr: {autocomplete: 'new-password'}}) }}
+
+                <button type="button" class="btn btn-link btn-sm px-0 mb-3" aria-pressed="false"
+                        data-password-visibility-target="button" data-action="password-visibility#toggle">Show password</button>
+
+                {{ form_row(registrationForm.agreeTerms) }}
+
+                <button type="submit" class="btn btn-primary btn-lg w-100">Create account</button>
+            {{ form_end(registrationForm) }}
+        </div>
+    </div>
+</div>
 {% endblock %}
