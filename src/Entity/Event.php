@@ -282,6 +282,46 @@ class Event
         return $this;
     }
 
+    /**
+     * Price of the cheapest ticket type in millimes ("From 25.000 TND" on the
+     * catalogue), or null when the event has no ticket types yet.
+     */
+    public function getLowestTicketPrice(): ?int
+    {
+        $lowest = null;
+        foreach ($this->ticketTypes as $ticketType) {
+            $price = $ticketType->getPrice();
+            if ($price !== null && ($lowest === null || $price < $lowest)) {
+                $lowest = $price;
+            }
+        }
+
+        return $lowest;
+    }
+
+    /**
+     * Tickets that can still be sold, all ticket types together.
+     */
+    public function getTicketsLeft(): int
+    {
+        $left = 0;
+        foreach ($this->ticketTypes as $ticketType) {
+            $left += $ticketType->getTicketsLeft();
+        }
+
+        return $left;
+    }
+
+    /**
+     * True when the event has ticket types but none of them has a ticket left.
+     * An event without ticket types is "not available yet", not sold out.
+     */
+    public function isSoldOut(): bool
+    {
+        return !$this->ticketTypes->isEmpty() && $this->getTicketsLeft() === 0;
+    }
+
+
     #[Assert\Callback]
     public function validateTicketCapacity(ExecutionContextInterface $context): void
     {
