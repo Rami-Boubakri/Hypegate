@@ -3,11 +3,16 @@
 {% set almostFull = not noTickets and not event.soldOut and event.ticketsLeft <= 10 %}
 
 <article class="card h-100 hg-event-card hg-card-hover position-relative">
-    <div class="hg-poster">
+    <div class="hg-poster position-relative">
+        {# The fallback always renders. The poster sits on top of it and is hidden
+           by the image-fallback controller if the file is missing. #}
+        <div class="hg-poster-fallback" aria-hidden="true">{{ event.category.name|first|upper }}</div>
         {% if event.posterFilename %}
-            <img src="{{ asset('uploads/posters/' ~ event.posterFilename) }}" alt="" loading="lazy" class="card-img-top">
-        {% else %}
-            <div class="hg-poster-fallback" aria-hidden="true">{{ event.category.name|first|upper }}</div>
+            <img src="{{ asset('uploads/posters/' ~ event.posterFilename) }}"
+                 alt="" loading="lazy"
+                 class="hg-poster-img"
+                 data-controller="image-fallback"
+                 data-action="error->image-fallback#hide">
         {% endif %}
 
         <div class="hg-poster-badges">
