@@ -130,3 +130,80 @@ h1, h2, h3, h4, .navbar-brand {
     scroll-behavior: auto !important;
   }
 }
+
+/* Event cards */
+.hg-event-card { overflow: hidden; }
+
+.hg-poster {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  background: var(--hg-surface-2);
+}
+
+.hg-poster img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform .4s ease;
+}
+
+.hg-event-card:hover .hg-poster img { transform: scale(1.05); }
+
+.hg-poster-fallback {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 3.5rem;
+  font-weight: 700;
+  color: #fff;
+  background: linear-gradient(135deg, #5B3DF5, #D6135F);
+}
+
+.hg-poster-badges {
+  position: absolute;
+  top: .75rem;
+  left: .75rem;
+  display: flex;
+  gap: .4rem;
+}
+
+.hg-badge-category { background: rgba(11, 11, 18, .75); color: #F4F4F8; }
+.hg-badge-hot { background: #FF4D8D; color: #0B0B12; }
+
+.hg-date-chip {
+  position: absolute;
+  right: .75rem;
+  bottom: -1.25rem;
+  width: 3.25rem;
+  padding: .35rem 0;
+  border-radius: .75rem;
+  text-align: center;
+  line-height: 1.1;
+  background: var(--hg-surface);
+  border: 1px solid var(--hg-border);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .25);
+}
+
+.hg-date-day { display: block; font-weight: 700; font-size: 1.15rem; }
+.hg-date-month { display: block; font-size: .7rem; text-transform: uppercase; color: var(--hg-pink); }
+
+.hg-price { color: var(--hg-violet); }
+
+/* Filter panel */
+@media (min-width: 992px) {
+  .hg-filter-panel {
+    position: sticky;
+    top: 5.5rem;
+    padding: 1.25rem;
+    border: 1px solid var(--hg-border);
+    border-radius: 1rem;
+    background: var(--hg-surface);
+  }
+}
+
+.hg-empty {
+  border: 1px dashed var(--hg-border);
+  border-radius: 1rem;
+}

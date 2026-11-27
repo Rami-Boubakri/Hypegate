@@ -1,69 +1,90 @@
 {% extends 'base.html.twig' %}
 
 {% block title %}Events{% endblock %}
+{% block meta_description %}Browse upcoming events in Tunisia: filter by category, city, date, price and tickets left.{% endblock %}
 
 {% block body %}
-    <h1>Events</h1>
+<div class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+        <div>
+            <h1 class="display-6 fw-bold mb-1">Discover <span class="hg-brand">events</span></h1>
+            <p class="text-body-secondary mb-0" aria-live="polite">{{ total }} event{{ total != 1 ? 's' }} found.</p>
+        </div>
+        <button class="btn btn-outline-primary d-lg-none" type="button" data-bs-toggle="offcanvas"
+                data-bs-target="#hg-filters" aria-controls="hg-filters">Filters</button>
+    </div>
 
-    {{ form_start(searchForm) }}
-        {# GET form: filters stay in the URL, so pagination links keep them. #}
-        {{ form_row(searchForm.q) }}
-        {{ form_row(searchForm.category) }}
-        {{ form_row(searchForm.city) }}
-        {{ form_row(searchForm.from) }}
-        {{ form_row(searchForm.to) }}
-        {{ form_row(searchForm.maxPrice) }}
-        {{ form_row(searchForm.minTickets) }}
-        {{ form_row(searchForm.availableOnly) }}
-        <button type="submit">Search</button>
-    {{ form_end(searchForm) }}
+    <div class="row g-4">
+        <aside class="col-lg-3">
+            <div class="offcanvas-lg offcanvas-bottom hg-filter-panel" tabindex="-1" id="hg-filters" aria-labelledby="hg-filters-title">
+                <div class="offcanvas-header">
+                    <h2 class="offcanvas-title h5" id="hg-filters-title">Filters</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#hg-filters" aria-label="Close filters"></button>
+                </div>
+                <div class="offcanvas-body">
+                    {# GET form: filters stay in the URL, so pagination links keep them. #}
+                    {{ form_start(searchForm, {attr: {class: 'w-100'}}) }}
+                        {{ form_row(searchForm.q) }}
+                        {{ form_row(searchForm.category) }}
+                        {{ form_row(searchForm.city) }}
+                        <div class="row g-2">
+                            <div class="col-6">{{ form_row(searchForm.from) }}</div>
+                            <div class="col-6">{{ form_row(searchForm.to) }}</div>
+                        </div>
+                        {{ form_row(searchForm.maxPrice) }}
+                        {{ form_row(searchForm.minTickets) }}
+                        {{ form_row(searchForm.availableOnly) }}
+                        <div class="d-grid gap-2 mt-3">
+                            <button type="submit" class="btn btn-primary">Search</button>
+                            <a href="{{ path('app_event_index') }}" class="btn btn-link btn-sm">Clear filters</a>
+                        </div>
+                    {{ form_end(searchForm) }}
+                </div>
+            </div>
+        </aside>
 
-    {% if events|length == 0 %}
-        <p>No events found.</p>
-        {% if page > 1 %}
-            <p><a href="{{ path('app_event_index', app.request.query.all|merge({page: 1})) }}">Back to first page</a></p>
-        {% endif %}
-    {% else %}
-        <p>{{ total }} event{% if total != 1 %}s{% endif %} found.</p>
-        <ul>
-            {% for event in events %}
-                <li>
-                    <a href="{{ path('app_event_show', {slug: event.slug}) }}">{{ event.title }}</a>
-                    — {{ event.category.name }}
-                    — {{ event.venue.name }}, {{ event.venue.city }}
-                    — {{ event.startAt|date('Y-m-d H:i') }}
-                    —
-                    {% if event.ticketTypes is empty %}
-                        <span class="tickets-unavailable">Tickets not available yet</span>
+        <section class="col-lg-9" aria-label="Event results">
+            {% if events|length == 0 %}
+                <div class="text-center py-5 hg-empty">
+                    <div class="display-4 mb-3" aria-hidden="true">🔍</div>
+                    <p class="h5">No events found.</p>
+                    <p class="text-body-secondary">Try removing a filter or picking other dates.</p>
+                    {% if page > 1 %}
+                        <a class="btn btn-outline-primary" href="{{ path('app_event_index', app.request.query.all|merge({page: 1})) }}">Back to first page</a>
                     {% else %}
-                        {% if event.lowestTicketPrice == 0 %}
-                            <span class="event-price">Free tickets</span>
-                        {% else %}
-                            <span class="event-price">From {{ event.lowestTicketPrice|price }}</span>
-                        {% endif %}
-                        —
-                        {% if event.soldOut %}
-                            <span class="badge-sold-out">Sold out</span>
-                        {% else %}
-                            <span class="tickets-left">{{ event.ticketsLeft }} ticket{% if event.ticketsLeft != 1 %}s{% endif %} left</span>
-                        {% endif %}
+                        <a class="btn btn-outline-primary" href="{{ path('app_event_index') }}">Clear filters</a>
                     {% endif %}
-                </li>
-            {% endfor %}
-        </ul>
+                </div>
+            {% else %}
+                <ul class="row row-cols-1 row-cols-sm-2 row-cols-xl-3 g-4 list-unstyled">
+                    {% for event in events %}
+                        <li class="col">{{ include('event/_card.html.twig', {event: event}) }}</li>
+                    {% endfor %}
+                </ul>
 
-        {% if pageCount > 1 %}
-            <nav>
-                {% if page > 1 %}
-                    <a href="{{ path('app_event_index', app.request.query.all|merge({page: page - 1})) }}">Previous</a>
+                {% if pageCount > 1 %}
+                    <nav class="mt-5" aria-label="Event pages">
+                        <ul class="pagination justify-content-center">
+                            <li class="page-item {{ page <= 1 ? 'disabled' }}">
+                                {% if page > 1 %}
+                                    <a class="page-link" href="{{ path('app_event_index', app.request.query.all|merge({page: page - 1})) }}">Previous</a>
+                                {% else %}
+                                    <span class="page-link">Previous</span>
+                                {% endif %}
+                            </li>
+                            <li class="page-item active" aria-current="page"><span class="page-link">Page {{ page }} of {{ pageCount }}</span></li>
+                            <li class="page-item {{ page >= pageCount ? 'disabled' }}">
+                                {% if page < pageCount %}
+                                    <a class="page-link" href="{{ path('app_event_index', app.request.query.all|merge({page: page + 1})) }}">Next</a>
+                                {% else %}
+                                    <span class="page-link">Next</span>
+                                {% endif %}
+                            </li>
+                        </ul>
+                    </nav>
                 {% endif %}
-                <span>Page {{ page }} of {{ pageCount }}</span>
-                {% if page < pageCount %}
-                    <a href="{{ path('app_event_index', app.request.query.all|merge({page: page + 1})) }}">Next</a>
-                {% endif %}
-            </nav>
-        {% endif %}
-    {% endif %}
-
-    <p><a href="{{ path('app_home') }}">Back to home</a></p>
+            {% endif %}
+        </section>
+    </div>
+</div>
 {% endblock %}
