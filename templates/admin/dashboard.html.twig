@@ -2,9 +2,8 @@
 
 {% block content_title %}Dashboard statistics{% endblock %}
 
-{% block head_javascript %}
-    {{ parent() }}
-    {{ importmap('admin-dashboard') }}
+{% block importmap %}
+    {{ importmap('admin-dashboard', {nonce: app.request.attributes.get('csp_nonce')}) }}
 {% endblock %}
 
 {% block main %}
