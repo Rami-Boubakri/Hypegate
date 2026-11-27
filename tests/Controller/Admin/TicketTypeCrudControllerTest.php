@@ -133,4 +133,58 @@ class TicketTypeCrudControllerTest extends WebTestCase
         $this->assertStringContainsString('The total ticket quantity cannot exceed the venue capacity.', $result->text());
         $this->assertSame(0, $this->em->getRepository(TicketType::class)->count([]));
     }
+
+    public function testGuestIsRedirectedToLoginFromAdminDashboard(): void
+    {
+        $this->client->request('GET', '/admin');
+
+        $this->assertResponseRedirects('/login');
+    }
+
+    public function testRegularUserCannotAccessAdminDashboard(): void
+    {
+        $customer = (new User())
+            ->setEmail('customer@example.com')
+            ->setFirstName('Test')
+            ->setLastName('Customer')
+            ->setPassword('not-a-real-hash')
+            ->setRoles(['ROLE_USER'])
+            ->setIsVerified(true);
+
+        $this->em->persist($customer);
+        $this->em->flush();
+
+        $this->client->loginUser($customer);
+        $this->client->request('GET', '/admin');
+
+        $this->assertResponseStatusCodeSame(403);
+    }
+
+    public function testNewEventRequiresAPoster(): void
+    {
+        $this->client->loginUser($this->admin);
+        $crawler = $this->client->request('GET', '/admin/event/new');
+        $this->assertResponseIsSuccessful();
+
+        $start = new \DateTimeImmutable('+14 days');
+        $form = $crawler->selectButton('Create')->form();
+        $form['Event[title]'] = 'Event without a poster';
+        $form['Event[slug]'] = 'event-without-a-poster';
+        $form['Event[description]'] = 'Test that creating an event requires a poster.';
+        $form['Event[price]'] = '25000';
+        $form['Event[startAt]'] = $start->format('Y-m-d\TH:i');
+        $form['Event[endAt]'] = $start->modify('+2 hours')->format('Y-m-d\TH:i');
+        $form['Event[category]'] = (string) $this->concert->getCategory()->getId();
+        $form['Event[venue]'] = (string) $this->concert->getVenue()->getId();
+
+        $result = $this->client->submit($form);
+
+        $this->assertResponseStatusCodeSame(422);
+        $this->assertStringContainsString('Please upload a poster.', $result->text());
+
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        $this->assertNull($entityManager->getRepository(Event::class)->findOneBy([
+            'slug' => 'event-without-a-poster',
+        ]));
+    }
 }
