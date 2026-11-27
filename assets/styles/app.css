@@ -1,3 +1,132 @@
+/* Hypegate "Neon Nocturne" theme on top of Bootstrap 5.3 */
+:root,
+[data-bs-theme="light"] {
+  --hg-violet: #5B3DF5;
+  --hg-pink: #D6135F;
+  --hg-lime: #4D7C0F;
+  --hg-surface: #FFFFFF;
+  --hg-surface-2: #F4F4F8;
+  --hg-border: #E2E2EA;
+  --bs-body-bg: #FAFAFC;
+  --bs-body-color: #12121A;
+  --bs-primary: #5B3DF5;
+  --bs-primary-rgb: 91, 61, 245;
+  --bs-link-color: #5B3DF5;
+  --bs-link-color-rgb: 91, 61, 245;
+  --bs-link-hover-color: #D6135F;
+  --bs-link-hover-color-rgb: 214, 19, 95;
+}
+
+[data-bs-theme="dark"] {
+  --hg-violet: #9D85FF;
+  --hg-pink: #FF4D8D;
+  --hg-lime: #C8FF4D;
+  --hg-surface: #14141F;
+  --hg-surface-2: #1C1C2B;
+  --hg-border: #2A2A3D;
+  --bs-body-bg: #0B0B12;
+  --bs-body-color: #F4F4F8;
+  --bs-primary: #9D85FF;
+  --bs-primary-rgb: 157, 133, 255;
+  --bs-link-color: #9D85FF;
+  --bs-link-color-rgb: 157, 133, 255;
+  --bs-link-hover-color: #FF4D8D;
+  --bs-link-hover-color-rgb: 255, 77, 141;
+}
+
 body {
-    background-color: skyblue;
+  font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+main { flex: 1 0 auto; }
+
+h1, h2, h3, h4, .navbar-brand {
+  font-family: "Space Grotesk", "Inter", system-ui, sans-serif;
+  letter-spacing: -0.02em;
+}
+
+/* Navbar */
+.hg-navbar {
+  background: color-mix(in srgb, var(--bs-body-bg) 80%, transparent);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--hg-border);
+}
+
+.hg-brand {
+  font-weight: 700;
+  background: linear-gradient(90deg, var(--hg-violet), var(--hg-pink));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent !important;
+}
+
+/* Buttons */
+.btn-primary {
+  --bs-btn-bg: var(--hg-violet);
+  --bs-btn-border-color: var(--hg-violet);
+  --bs-btn-hover-bg: var(--hg-pink);
+  --bs-btn-hover-border-color: var(--hg-pink);
+  --bs-btn-active-bg: var(--hg-pink);
+  --bs-btn-active-border-color: var(--hg-pink);
+  --bs-btn-color: #fff;
+  --bs-btn-hover-color: #fff;
+}
+
+[data-bs-theme="dark"] .btn-primary {
+  --bs-btn-color: #0B0B12;
+  --bs-btn-hover-color: #0B0B12;
+}
+
+/* Cards and surfaces */
+.card {
+  --bs-card-bg: var(--hg-surface);
+  --bs-card-border-color: var(--hg-border);
+  border-radius: 1rem;
+}
+
+.hg-card-hover {
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+
+.hg-card-hover:hover,
+.hg-card-hover:focus-within {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 32px rgba(var(--bs-primary-rgb), .25);
+}
+
+/* Visible keyboard focus everywhere (WCAG 2.4.7) */
+:focus-visible {
+  outline: 3px solid var(--hg-pink);
+  outline-offset: 2px;
+}
+
+/* Skip link */
+.hg-skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 2000;
+}
+
+.hg-skip-link:focus {
+  left: 1rem;
+  top: 1rem;
+}
+
+/* Footer */
+.hg-footer {
+  border-top: 1px solid var(--hg-border);
+  background: var(--hg-surface);
+}
+
+/* Respect users who turn off animations */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

@@ -1,8 +1,105 @@
-    <body>
-        {% for type, messages in app.flashes %}
-            {% for message in messages %}
-                <div class="flash flash-{{ type }}">{{ message }}</div>
-            {% endfor %}
-        {% endfor %}
-        {% block body %}{% endblock %}
+<!DOCTYPE html>
+<html lang="{{ app.request.locale|default('en') }}" data-bs-theme="dark">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="description" content="{% block meta_description %}Hypegate: discover events in Tunisia and book your tickets in seconds.{% endblock %}">
+        <meta name="color-scheme" content="dark light">
+        <title>{% block title %}Hypegate{% endblock %} | Hypegate</title>
+        <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 128 128%22><text y=%221.2em%22 font-size=%2296%22>🎟️</text></svg>">
+        {% block stylesheets %}{% endblock %}
+        {% block javascripts %}
+            {% block importmap %}{{ importmap('app') }}{% endblock %}
+        {% endblock %}
+    </head>
+    <body data-controller="theme">
+        <a href="#main-content" class="hg-skip-link btn btn-primary">Skip to content</a>
+
+        <header>
+            <nav class="navbar navbar-expand-lg hg-navbar sticky-top" aria-label="Main navigation">
+                <div class="container">
+                    <a class="navbar-brand hg-brand fs-3" href="{{ path('app_home') }}">Hypegate</a>
+
+                    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#hg-nav"
+                            aria-controls="hg-nav" aria-expanded="false" aria-label="Toggle navigation">
+                        <span class="navbar-toggler-icon"></span>
+                    </button>
+
+                    <div class="collapse navbar-collapse" id="hg-nav">
+                        {% set route = app.request.attributes.get('_route') %}
+                        <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                            <li class="nav-item">
+                                <a class="nav-link {{ route == 'app_home' ? 'active' }}" {{ route == 'app_home' ? 'aria-current="page"' }} href="{{ path('app_home') }}">Home</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link {{ route starts with 'app_event' ? 'active' }}" {{ route starts with 'app_event' ? 'aria-current="page"' }} href="{{ path('app_event_index') }}">Events</a>
+                            </li>
+                            {% if is_granted('ROLE_USER') %}
+                                <li class="nav-item">
+                                    <a class="nav-link {{ route starts with 'app_reservation' ? 'active' }}" href="{{ path('app_reservation_index') }}">My tickets</a>
+                                </li>
+                            {% endif %}
+                        </ul>
+
+                        <ul class="navbar-nav align-items-lg-center gap-lg-2">
+                            <li class="nav-item">
+                                <a class="nav-link" href="{{ path('app_cart_index') }}">Cart</a>
+                            </li>
+                            <li class="nav-item">
+                                <button type="button" class="btn btn-sm btn-outline-secondary" data-action="theme#toggle"
+                                        data-theme-target="button" aria-label="Switch to light mode">☀️</button>
+                            </li>
+                            {% if app.user %}
+                                <li class="nav-item dropdown">
+                                    <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                        {{ app.user.userIdentifier }}
+                                    </a>
+                                    <ul class="dropdown-menu dropdown-menu-end">
+                                        <li><a class="dropdown-item" href="{{ path('app_profile') }}">Profile</a></li>
+                                        <li><a class="dropdown-item" href="{{ path('app_reservation_index') }}">My tickets</a></li>
+                                        {% if is_granted('ROLE_ADMIN') %}
+                                            <li><a class="dropdown-item" href="{{ path('admin') }}">Admin</a></li>
+                                        {% endif %}
+                                        <li><hr class="dropdown-divider"></li>
+                                        <li>
+                                            <form method="post" action="{{ path('app_logout') }}">
+                                                <input type="hidden" name="_csrf_token" data-controller="csrf-protection" value="{{ csrf_token('logout') }}">
+                                                <button type="submit" class="dropdown-item">Log out</button>
+                                            </form>
+                                        </li>
+                                    </ul>
+                                </li>
+                            {% else %}
+                                <li class="nav-item"><a class="nav-link" href="{{ path('app_login') }}">Log in</a></li>
+                                <li class="nav-item"><a class="btn btn-primary btn-sm px-3" href="{{ path('app_register') }}">Sign up</a></li>
+                            {% endif %}
+                        </ul>
+                    </div>
+                </div>
+            </nav>
+        </header>
+
+        <main id="main-content" tabindex="-1">
+            <div class="container mt-3">
+                {% for type, messages in app.flashes %}
+                    {% set alert = {success: 'success', error: 'danger', warning: 'warning', info: 'info'}[type] ?? 'secondary' %}
+                    {% for message in messages %}
+                        <div class="flash flash-{{ type }} alert alert-{{ alert }} alert-dismissible fade show" role="alert">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    {% endfor %}
+                {% endfor %}
+            </div>
+
+            {% block body %}{% endblock %}
+        </main>
+
+        <footer class="hg-footer mt-5 py-4">
+            <div class="container d-flex flex-column flex-md-row justify-content-between gap-2 small">
+                <span class="hg-brand fw-bold">Hypegate</span>
+                <span class="text-body-secondary">&copy; {{ 'now'|date('Y') }} Hypegate. Student project, demo data only.</span>
+            </div>
+        </footer>
     </body>
+</html>
