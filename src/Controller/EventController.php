@@ -21,8 +21,9 @@ final class EventController extends AbstractController
         $form = $this->createForm(EventSearchType::class, $search);
         $form->handleRequest($request);
 
-        // Invalid dates, an overly long q, or a forged choice are ignored
-        // rather than blocking the catalogue. The list still renders.
+        // Invalid dates, an overly long q, a forged choice or a bad price /
+        // tickets value are ignored rather than blocking the catalogue.
+        // The list still renders with the other filters.
         if ($form->isSubmitted() && !$form->isValid()) {
             if (!$form->get('q')->isValid()) {
                 $search->setQ(null);
@@ -38,6 +39,13 @@ final class EventController extends AbstractController
             }
             if (!$form->get('to')->isValid()) {
                 $search->setTo(null);
+            }
+            // "abc", a negative price or a huge number: drop that filter only.
+            if (!$form->get('maxPrice')->isValid()) {
+                $search->setMaxPrice(null);
+            }
+            if (!$form->get('minTickets')->isValid()) {
+                $search->setMinTickets(null);
             }
         }
 

@@ -6,8 +6,11 @@ use App\Dto\EventSearch;
 use App\Repository\CategoryRepository;
 use App\Repository\VenueRepository;
 use Symfony\Component\Form\AbstractType;
+use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\DateType;
+use Symfony\Component\Form\Extension\Core\Type\IntegerType;
+use Symfony\Component\Form\Extension\Core\Type\NumberType;
 use Symfony\Component\Form\Extension\Core\Type\SearchType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
@@ -57,6 +60,35 @@ class EventSearchType extends AbstractType
                 'widget' => 'single_text',
                 'input' => 'datetime_immutable',
                 'invalid_message' => 'Please enter a valid date.',
+            ])
+            // Price typed in TND (what visitors know), converted to millimes
+            // by EventSearch::getMaxPriceInMillimes() before querying.
+            ->add('maxPrice', NumberType::class, [
+                'label' => 'Max price (TND)',
+                'required' => false,
+                'html5' => true,
+                'scale' => 3,
+                'invalid_message' => 'Please enter a valid price.',
+                'attr' => [
+                    'min' => 0,
+                    'max' => EventSearch::MAX_PRICE_TND,
+                    'step' => '0.001',
+                    'placeholder' => 'Any price',
+                ],
+            ])
+            ->add('minTickets', IntegerType::class, [
+                'label' => 'At least N tickets left',
+                'required' => false,
+                'invalid_message' => 'Please enter a whole number.',
+                'attr' => [
+                    'min' => 1,
+                    'max' => EventSearch::MAX_MIN_TICKETS,
+                    'placeholder' => 'Any',
+                ],
+            ])
+            ->add('availableOnly', CheckboxType::class, [
+                'label' => 'Hide sold out events',
+                'required' => false,
             ])
         ;
     }
