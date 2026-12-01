@@ -18,7 +18,7 @@
             {% endblock %}
         {% endblock %}
     </head>
-    <body data-controller="theme">
+    <body data-controller="theme tour">
         <a href="#main-content" class="hg-skip-link btn btn-primary">Skip to content</a>
 
         <header>
@@ -38,26 +38,46 @@
                                 <a class="nav-link {{ route == 'app_home' ? 'active' }}" {{ route == 'app_home' ? 'aria-current="page"' }} href="{{ path('app_home') }}">Home</a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link {{ route starts with 'app_event' ? 'active' }}" {{ route starts with 'app_event' ? 'aria-current="page"' }} href="{{ path('app_event_index') }}">Events</a>
+                                <a data-tour="events" class="nav-link {{ route starts with 'app_event' ? 'active' }}" {{ route starts with 'app_event' ? 'aria-current="page"' }} href="{{ path('app_event_index') }}">Events</a>
                             </li>
                             {% if is_granted('ROLE_USER') %}
                                 <li class="nav-item">
-                                    <a class="nav-link {{ route starts with 'app_reservation' ? 'active' }}" href="{{ path('app_reservation_index') }}">My tickets</a>
+                                    <a data-tour="tickets" class="nav-link {{ route starts with 'app_reservation' ? 'active' }}" href="{{ path('app_reservation_index') }}">My tickets</a>
                                 </li>
                             {% endif %}
                         </ul>
 
                         <ul class="navbar-nav align-items-lg-center gap-lg-2">
                             <li class="nav-item">
-                                <a class="nav-link" href="{{ path('app_cart_index') }}">Cart</a>
+                                <button type="button" class="nav-link" data-action="tour#start" title="Take a quick interactive tour">
+                                    ✨ Tour
+                                </button>
                             </li>
                             <li class="nav-item">
-                                <button type="button" class="btn btn-sm btn-outline-secondary" data-action="theme#toggle"
-                                        data-theme-target="button" aria-label="Switch to light mode">☀️</button>
+                                <a data-tour="cart" class="nav-link hg-cart-pill {{ route starts with 'app_cart' ? 'active' }}" {{ route starts with 'app_cart' ? 'aria-current="page"' }} href="{{ path('app_cart_index') }}">
+                                    <span aria-hidden="true">🛒</span>
+                                    <span>Cart</span>
+                                    {% set count = cart_count() %}
+                                    {% if count > 0 %}
+                                        <span class="hg-cart-badge" aria-label="{{ count }} items in cart">{{ count }}</span>
+                                    {% endif %}
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <button type="button" class="hg-theme-switch" data-action="theme#toggle"
+                                        data-theme-target="button" aria-pressed="false" aria-label="Switch to light mode">
+                                    <span class="hg-theme-icon hg-theme-moon" aria-hidden="true">
+                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                                    </span>
+                                    <span class="hg-theme-icon hg-theme-sun" aria-hidden="true">
+                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+                                    </span>
+                                    <span class="hg-theme-thumb" aria-hidden="true"></span>
+                                </button>
                             </li>
                             {% if app.user %}
                                 <li class="nav-item dropdown">
-                                    <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                    <a data-tour="account" class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
                                         {{ app.user.userIdentifier }}
                                     </a>
                                     <ul class="dropdown-menu dropdown-menu-end">
@@ -76,7 +96,7 @@
                                     </ul>
                                 </li>
                             {% else %}
-                                <li class="nav-item"><a class="nav-link" href="{{ path('app_login') }}">Log in</a></li>
+                                <li class="nav-item"><a data-tour="account" class="nav-link" href="{{ path('app_login') }}">Log in</a></li>
                                 <li class="nav-item"><a class="btn btn-primary btn-sm px-3" href="{{ path('app_register') }}">Sign up</a></li>
                             {% endif %}
                         </ul>

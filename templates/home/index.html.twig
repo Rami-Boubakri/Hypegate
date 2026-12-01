@@ -13,10 +13,10 @@
         <h1 class="display-3 fw-bold mb-3">Your next <span class="hg-brand">unforgettable night</span> starts here</h1>
         <p class="lead text-body-secondary mx-auto mb-4 hg-hero-lead">Discover the best events across Tunisia and book your tickets in a few clicks.</p>
 
-        <form action="{{ path('app_event_index') }}" method="get" role="search" class="hg-hero-search mx-auto">
+        <form action="{{ path('app_event_index') }}" method="get" role="search" aria-label="Search events" class="hg-hero-search mx-auto">
             <label for="hero-q" class="visually-hidden">Search events</label>
-            <input type="search" id="hero-q" name="q" maxlength="100" placeholder="Search an artist, a meetup, a match…" class="form-control form-control-lg">
-            <button type="submit" class="btn btn-primary btn-lg">Search</button>
+            <input type="search" id="hero-q" name="q" maxlength="100" placeholder="Search an artist, a meetup, a match…" aria-label="Search events by title, artist or city" class="form-control form-control-lg">
+            <button type="submit" class="btn btn-primary btn-lg px-4">Search</button>
         </form>
 
         {% if categories is not empty %}
@@ -31,21 +31,21 @@
 
 <div class="container py-5">
     {% if app.user %}
-        <section class="card hg-welcome p-4 mb-5" aria-labelledby="welcome-title">
+        <section class="card hg-welcome hg-spotlight-card p-4 mb-5" aria-labelledby="welcome-title" data-controller="reveal spotlight" data-action="mousemove->spotlight#move">
             <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
                 <div>
                     <h2 class="h5 mb-1" id="welcome-title">Welcome back{{ app.user.firstName is defined and app.user.firstName ? ', ' ~ app.user.firstName }} 👋</h2>
                     <p class="small text-body-secondary mb-0">Logged in as {{ app.user.userIdentifier }}</p>
                 </div>
                 <div class="d-flex flex-wrap gap-2">
-                    <a href="{{ path('app_cart_index') }}" class="btn btn-outline-primary btn-sm">Cart ({{ cart_count() }})</a>
-                    <a href="{{ path('app_reservation_index') }}" class="btn btn-outline-primary btn-sm">My reservations</a>
-                    <a href="{{ path('app_profile') }}" class="btn btn-outline-primary btn-sm">My profile</a>
+                    <a href="{{ path('app_cart_index') }}" class="btn btn-primary px-3">🛒 Cart ({{ cart_count() }})</a>
+                    <a href="{{ path('app_reservation_index') }}" class="btn btn-outline-primary px-3">🎟️ My reservations</a>
+                    <a href="{{ path('app_profile') }}" class="btn btn-outline-secondary px-3">👤 My profile</a>
                 </div>
             </div>
 
             {% if app.user.isVerified %}
-                <p class="small text-success mb-0 mt-3">Your email is verified.</p>
+                <p class="small text-success mb-0 mt-3">✓ Your email is verified and ready for instant booking.</p>
             {% else %}
                 <div class="alert alert-warning d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-2 mb-0 mt-3">
                     <span>Your email is not verified yet. Check your inbox for the confirmation link.</span>
@@ -74,31 +74,16 @@
         {% endif %}
     </section>
 
-    <section aria-labelledby="how-title">
-        <h2 class="h3 fw-bold mb-4 text-center" id="how-title">How it works</h2>
-        <ol class="row g-4 list-unstyled mb-0">
-            <li class="col-md-4">
-                <div class="card h-100 p-4 hg-step">
-                    <span class="hg-step-num" aria-hidden="true">1</span>
-                    <h3 class="h5">Discover</h3>
-                    <p class="text-body-secondary mb-0">Filter by city, date, category or price to find your vibe.</p>
-                </div>
-            </li>
-            <li class="col-md-4">
-                <div class="card h-100 p-4 hg-step">
-                    <span class="hg-step-num" aria-hidden="true">2</span>
-                    <h3 class="h5">Book</h3>
-                    <p class="text-body-secondary mb-0">Pick your tickets, add them to your cart and confirm your reservation.</p>
-                </div>
-            </li>
-            <li class="col-md-4">
-                <div class="card h-100 p-4 hg-step">
-                    <span class="hg-step-num" aria-hidden="true">3</span>
-                    <h3 class="h5">Enjoy</h3>
-                    <p class="text-body-secondary mb-0">Find all your tickets in one place and show up ready.</p>
-                </div>
-            </li>
-        </ol>
+    <section aria-labelledby="how-title" data-controller="tour">
+        <div class="card hg-tour-banner hg-spotlight-card p-4 p-md-5 text-center" data-controller="reveal spotlight" data-action="mousemove->spotlight#move">
+            <p class="hg-eyebrow mb-2">Interactive walkthrough</p>
+            <h2 class="h3 fw-bold mb-2" id="how-title">New to Hypegate? Take the 30-second tour</h2>
+            <p class="text-body-secondary mx-auto mb-4 hg-hero-lead">We'll spotlight where to search events, filter by price, add tickets to your cart, grab your QR codes, and manage your profile.</p>
+            <div class="d-flex flex-wrap justify-content-center gap-3">
+                <button type="button" class="btn btn-primary btn-lg px-4" data-action="tour#start">✨ Start interactive tour</button>
+                <a href="{{ path('app_event_index') }}" class="btn btn-outline-primary btn-lg px-4">Explore events →</a>
+            </div>
+        </div>
     </section>
 </div>
 {% endblock %}
