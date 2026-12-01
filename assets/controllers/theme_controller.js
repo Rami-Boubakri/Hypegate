@@ -20,9 +20,9 @@ export default class extends Controller {
     apply(theme) {
         document.documentElement.setAttribute('data-bs-theme', theme);
         if (this.hasButtonTarget) {
-            const toLight = theme === 'dark';
-            this.buttonTarget.textContent = toLight ? '☀️' : '🌙';
-            this.buttonTarget.setAttribute('aria-label', toLight ? 'Switch to light mode' : 'Switch to dark mode');
+            const isLight = theme === 'light';
+            this.buttonTarget.setAttribute('aria-pressed', String(isLight));
+            this.buttonTarget.setAttribute('aria-label', isLight ? 'Switch to dark mode' : 'Switch to light mode');
         }
     }
 }

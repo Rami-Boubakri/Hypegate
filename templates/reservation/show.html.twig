@@ -35,7 +35,14 @@
                         <dt class="col-sm-3 text-body-secondary fw-normal">Subtotal</dt>
                         <dd class="col-sm-9 mb-0">{{ item.subtotal|price }}</dd>
                         <dt class="col-sm-3 text-body-secondary fw-normal">Ticket code</dt>
-                        <dd class="col-sm-9 mb-0"><code>{{ item.ticketCode }}</code></dd>
+                        <dd class="col-sm-9 mb-0 d-flex flex-wrap align-items-center gap-2"
+                            data-controller="copy"
+                            data-copy-text-value="{{ item.ticketCode }}">
+                            <code>{{ item.ticketCode }}</code>
+                            <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2"
+                                    data-copy-target="button"
+                                    data-action="copy#copy">Copy</button>
+                        </dd>
                     </dl>
                 </div>
 

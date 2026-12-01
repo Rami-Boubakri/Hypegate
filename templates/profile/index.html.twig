@@ -4,42 +4,66 @@
 
 {% block body %}
 <div class="container py-5 hg-narrow">
-    <div class="card p-4 p-md-5">
-        <div class="d-flex align-items-center gap-3 mb-4">
-            <div class="hg-avatar" aria-hidden="true">{{ user.firstName|first|upper }}{{ user.lastName|first|upper }}</div>
-            <div>
-                <h1 class="h3 fw-bold mb-0">My profile</h1>
-                <p class="text-body-secondary mb-0">Member since {{ user.createdAt|date('F j, Y') }}</p>
-            </div>
-        </div>
+    <div class="card overflow-hidden hg-profile-card">
+        <div class="hg-profile-cover" aria-hidden="true"></div>
 
-        <dl class="hg-summary mb-4">
-            <div class="d-flex justify-content-between"><dt class="fw-normal text-body-secondary">First name</dt><dd class="mb-0">{{ user.firstName }}</dd></div>
-            <div class="d-flex justify-content-between"><dt class="fw-normal text-body-secondary">Last name</dt><dd class="mb-0">{{ user.lastName }}</dd></div>
-            <div class="d-flex justify-content-between"><dt class="fw-normal text-body-secondary">Email</dt><dd class="mb-0 text-break">{{ user.email }}</dd></div>
-            <div class="d-flex justify-content-between"><dt class="fw-normal text-body-secondary">Phone</dt><dd class="mb-0">{{ user.phone ?: 'Not set' }}</dd></div>
-            <div class="d-flex justify-content-between align-items-center">
-                <dt class="fw-normal text-body-secondary">Email status</dt>
-                <dd class="mb-0">
+        <div class="p-4 p-md-5 pt-0">
+            <div class="d-flex flex-column flex-sm-row align-items-sm-end justify-content-between gap-3 hg-profile-header mb-4">
+                <div class="d-flex align-items-end gap-3">
+                    <div class="hg-avatar hg-avatar-lg" aria-hidden="true">{{ user.firstName|first|upper }}{{ user.lastName|first|upper }}</div>
+                    <div class="pb-1">
+                        <h1 class="h3 fw-bold mb-0">My profile</h1>
+                        <p class="text-body-secondary small mb-0">Member since {{ user.createdAt|date('F j, Y') }}</p>
+                    </div>
+                </div>
+                <div>
                     {% if user.isVerified %}
-                        <span class="badge rounded-pill text-bg-success">Verified</span>
+                        <span class="badge rounded-pill text-bg-success px-3 py-2">✓ Verified</span>
                     {% else %}
-                        <span class="badge rounded-pill text-bg-warning">Not verified</span>
+                        <span class="badge rounded-pill text-bg-warning px-3 py-2">Not verified</span>
                     {% endif %}
-                </dd>
+                </div>
             </div>
-        </dl>
 
-        {% if not user.isVerified %}
-            <div class="alert alert-warning d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-2">
-                <span>Verify your email to book tickets.</span>
-                {{ include('registration/_resend_verification.html.twig') }}
+            {% if not user.isVerified %}
+                <div class="alert alert-warning d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-2 mb-4">
+                    <span>Verify your email to book tickets.</span>
+                    {{ include('registration/_resend_verification.html.twig') }}
+                </div>
+            {% endif %}
+
+            <dl class="row g-3 mb-4">
+                <div class="col-sm-6">
+                    <div class="hg-profile-field">
+                        <dt class="small text-body-secondary fw-normal">First name</dt>
+                        <dd class="fw-semibold mb-0">{{ user.firstName }}</dd>
+                    </div>
+                </div>
+                <div class="col-sm-6">
+                    <div class="hg-profile-field">
+                        <dt class="small text-body-secondary fw-normal">Last name</dt>
+                        <dd class="fw-semibold mb-0">{{ user.lastName }}</dd>
+                    </div>
+                </div>
+                <div class="col-sm-6">
+                    <div class="hg-profile-field">
+                        <dt class="small text-body-secondary fw-normal">Email</dt>
+                        <dd class="fw-semibold mb-0 text-break">{{ user.email }}</dd>
+                    </div>
+                </div>
+                <div class="col-sm-6">
+                    <div class="hg-profile-field">
+                        <dt class="small text-body-secondary fw-normal">Phone</dt>
+                        <dd class="fw-semibold mb-0">{{ user.phone ?: 'Not set' }}</dd>
+                    </div>
+                </div>
+            </dl>
+
+            <div class="d-flex flex-wrap gap-2 pt-2 border-top border-secondary-subtle">
+                <a href="{{ path('app_profile_edit') }}" class="btn btn-primary px-4">Edit profile</a>
+                <a href="{{ path('app_profile_change_password') }}" class="btn btn-outline-primary px-4">Change password</a>
+                <a href="{{ path('app_reservation_index') }}" class="btn btn-outline-secondary ms-sm-auto">My tickets →</a>
             </div>
-        {% endif %}
-
-        <div class="d-flex flex-wrap gap-2">
-            <a href="{{ path('app_profile_edit') }}" class="btn btn-primary">Edit profile</a>
-            <a href="{{ path('app_profile_change_password') }}" class="btn btn-outline-primary">Change password</a>
         </div>
     </div>
 </div>
