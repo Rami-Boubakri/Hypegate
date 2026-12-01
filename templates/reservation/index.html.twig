@@ -1,0 +1,52 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}My reservations{% endblock %}
+
+{% block body %}
+<div class="container py-5">
+    <h1 class="display-6 fw-bold mb-4">My <span class="hg-brand">tickets</span></h1>
+
+    {% if reservations is empty %}
+        <div class="hg-empty text-center p-5">
+            <p class="display-4 mb-2" aria-hidden="true">🎟️</p>
+            <p class="h5 mb-2">You have no reservations yet.</p>
+            <p class="text-body-secondary mb-4">Your booked tickets will show up here.</p>
+            <a href="{{ path('app_event_index') }}" class="btn btn-primary">Browse events</a>
+        </div>
+    {% else %}
+        <ul class="list-unstyled d-grid gap-3 mb-0">
+            {% for reservation in reservations %}
+                <li class="card hg-cart-item p-4">
+                    <div class="d-flex flex-column flex-md-row justify-content-between gap-3">
+                        <div class="min-w-0">
+                            <div class="d-flex align-items-center gap-2 mb-2">
+                                <h2 class="h5 mb-0">
+                                    <a href="{{ path('app_reservation_show', {reference: reservation.reference}) }}" class="text-reset">{{ reservation.reference }}</a>
+                                </h2>
+                                {{ include('reservation/_status_badge.html.twig') }}
+                            </div>
+                            <ul class="list-unstyled small mb-2">
+                                {% for item in reservation.items %}
+                                    <li class="text-truncate">
+                                        <span class="fw-semibold">{{ item.quantity }} × {{ item.ticketType ? item.ticketType.name : '—' }}</span>
+                                        · {{ item.event.title }}
+                                        · <time datetime="{{ item.event.startAt|date('c') }}">{{ item.event.startAt|date('D d M Y, H:i') }}</time>
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                            <p class="small text-body-secondary mb-0">
+                                Booked on {{ reservation.createdAt|date('d M Y, H:i') }}
+                                · {{ reservation.ticketCount }} ticket{% if reservation.ticketCount != 1 %}s{% endif %}
+                            </p>
+                        </div>
+                        <div class="text-md-end flex-shrink-0">
+                            <p class="h5 fw-bold hg-price mb-2">{{ reservation.totalAmount|price }}</p>
+                            <a href="{{ path('app_reservation_show', {reference: reservation.reference}) }}" class="btn btn-outline-primary btn-sm">View tickets</a>
+                        </div>
+                    </div>
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+</div>
+{% endblock %}

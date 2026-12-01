@@ -1,24 +1,131 @@
 <!DOCTYPE html>
-<html>
+<html lang="{{ app.request.locale|default('en') }}" data-bs-theme="dark">
     <head>
         <meta charset="UTF-8">
-        <title>{% block title %}Welcome!{% endblock %}</title>
-        <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 128 128%22><text y=%221.2em%22 font-size=%2296%22>⚫️</text><text y=%221.3em%22 x=%220.2em%22 font-size=%2276%22 fill=%22%23fff%22>sf</text></svg>">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="description" content="{% block meta_description %}Hypegate: discover events in Tunisia and book your tickets in seconds.{% endblock %}">
+        <meta name="color-scheme" content="dark light">
+        <title>{% block title %}Hypegate{% endblock %} | Hypegate</title>
+        <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 128 128%22><text y=%221.2em%22 font-size=%2296%22>🎟️</text></svg>">
         {% block stylesheets %}
+            <link rel="stylesheet" href="{{ asset('vendor/bootstrap/dist/css/bootstrap.min.css') }}">
+            <link rel="stylesheet" href="{{ asset('styles/app.css') }}">
         {% endblock %}
-
         {% block javascripts %}
-            {% block importmap %}{{ importmap('app') }}{% endblock %}
+            <meta name="csp-nonce" content="{{ app.request.attributes.get('csp_nonce') }}">
+            {% block importmap %}
+                {{ importmap('app', {nonce: app.request.attributes.get('csp_nonce')}) }}
+            {% endblock %}
         {% endblock %}
-
-        {% set frankenphp_hot_reload = app.request.server.get('FRANKENPHP_HOT_RELOAD') %}
-        {% if frankenphp_hot_reload %}
-        <meta name="frankenphp-hot-reload:url" content="{{ frankenphp_hot_reload }}">
-        <script src="https://cdn.jsdelivr.net/npm/idiomorph"></script>
-        <script src="https://cdn.jsdelivr.net/npm/frankenphp-hot-reload/+esm" type="module"></script>
-        {% endif %}
     </head>
-    <body>
-        {% block body %}{% endblock %}
+    <body data-controller="theme tour">
+        <a href="#main-content" class="hg-skip-link btn btn-primary">Skip to content</a>
+
+        <header>
+            <nav class="navbar navbar-expand-lg hg-navbar sticky-top" aria-label="Main navigation">
+                <div class="container">
+                    <a class="navbar-brand hg-brand fs-3" href="{{ path('app_home') }}">Hypegate</a>
+
+                    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#hg-nav"
+                            aria-controls="hg-nav" aria-expanded="false" aria-label="Toggle navigation">
+                        <span class="navbar-toggler-icon"></span>
+                    </button>
+
+                    <div class="collapse navbar-collapse" id="hg-nav">
+                        {% set route = app.request.attributes.get('_route') %}
+                        <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                            <li class="nav-item">
+                                <a class="nav-link {{ route == 'app_home' ? 'active' }}" {{ route == 'app_home' ? 'aria-current="page"' }} href="{{ path('app_home') }}">Home</a>
+                            </li>
+                            <li class="nav-item">
+                                <a data-tour="events" class="nav-link {{ route starts with 'app_event' ? 'active' }}" {{ route starts with 'app_event' ? 'aria-current="page"' }} href="{{ path('app_event_index') }}">Events</a>
+                            </li>
+                            {% if is_granted('ROLE_USER') %}
+                                <li class="nav-item">
+                                    <a data-tour="tickets" class="nav-link {{ route starts with 'app_reservation' ? 'active' }}" href="{{ path('app_reservation_index') }}">My tickets</a>
+                                </li>
+                            {% endif %}
+                        </ul>
+
+                        <ul class="navbar-nav align-items-lg-center gap-lg-2">
+                            <li class="nav-item">
+                                <button type="button" class="nav-link" data-action="tour#start" title="Take a quick interactive tour">
+                                    ✨ Tour
+                                </button>
+                            </li>
+                            <li class="nav-item">
+                                <a data-tour="cart" class="nav-link hg-cart-pill {{ route starts with 'app_cart' ? 'active' }}" {{ route starts with 'app_cart' ? 'aria-current="page"' }} href="{{ path('app_cart_index') }}">
+                                    <span aria-hidden="true">🛒</span>
+                                    <span>Cart</span>
+                                    {% set count = cart_count() %}
+                                    {% if count > 0 %}
+                                        <span class="hg-cart-badge" aria-label="{{ count }} items in cart">{{ count }}</span>
+                                    {% endif %}
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <button type="button" class="hg-theme-switch" data-action="theme#toggle"
+                                        data-theme-target="button" aria-pressed="false" aria-label="Switch to light mode">
+                                    <span class="hg-theme-icon hg-theme-moon" aria-hidden="true">
+                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                                    </span>
+                                    <span class="hg-theme-icon hg-theme-sun" aria-hidden="true">
+                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+                                    </span>
+                                    <span class="hg-theme-thumb" aria-hidden="true"></span>
+                                </button>
+                            </li>
+                            {% if app.user %}
+                                <li class="nav-item dropdown">
+                                    <a data-tour="account" class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                        {{ app.user.userIdentifier }}
+                                    </a>
+                                    <ul class="dropdown-menu dropdown-menu-end">
+                                        <li><a class="dropdown-item" href="{{ path('app_profile') }}">Profile</a></li>
+                                        <li><a class="dropdown-item" href="{{ path('app_reservation_index') }}">My tickets</a></li>
+                                        {% if is_granted('ROLE_ADMIN') %}
+                                            <li><a class="dropdown-item" href="{{ path('admin') }}">Admin</a></li>
+                                        {% endif %}
+                                        <li><hr class="dropdown-divider"></li>
+                                        <li>
+                                            <form method="post" action="{{ path('app_logout') }}">
+                                                <input type="hidden" name="_csrf_token" data-controller="csrf-protection" value="{{ csrf_token('logout') }}">
+                                                <button type="submit" class="dropdown-item">Log out</button>
+                                            </form>
+                                        </li>
+                                    </ul>
+                                </li>
+                            {% else %}
+                                <li class="nav-item"><a data-tour="account" class="nav-link" href="{{ path('app_login') }}">Log in</a></li>
+                                <li class="nav-item"><a class="btn btn-primary btn-sm px-3" href="{{ path('app_register') }}">Sign up</a></li>
+                            {% endif %}
+                        </ul>
+                    </div>
+                </div>
+            </nav>
+        </header>
+
+        <main id="main-content" tabindex="-1">
+            <div class="container mt-3">
+                {% for type, messages in app.flashes %}
+                    {% set alert = {success: 'success', error: 'danger', warning: 'warning', info: 'info'}[type] ?? 'secondary' %}
+                    {% for message in messages %}
+                        <div class="flash flash-{{ type }} alert alert-{{ alert }} alert-dismissible fade show" role="alert">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    {% endfor %}
+                {% endfor %}
+            </div>
+
+            {% block body %}{% endblock %}
+        </main>
+
+        <footer class="hg-footer mt-5 py-4">
+            <div class="container d-flex flex-column flex-md-row justify-content-between gap-2 small">
+                <span class="hg-brand fw-bold">Hypegate</span>
+                <span class="text-body-secondary">&copy; {{ 'now'|date('Y') }} Hypegate. Student project, demo data only.</span>
+            </div>
+        </footer>
     </body>
 </html>

@@ -1,0 +1,121 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}My cart{% endblock %}
+
+{% block body %}
+<div class="container py-5">
+    <h1 class="display-6 fw-bold mb-4">My <span class="hg-brand">cart</span></h1>
+
+    {% if items is empty %}
+        <div class="hg-empty text-center p-5">
+            <p class="display-4 mb-2" aria-hidden="true">🛒</p>
+            <p class="h5 mb-2">Your cart is empty.</p>
+            <p class="text-body-secondary mb-4">Find something you love and add tickets here.</p>
+            <a href="{{ path('app_event_index') }}" class="btn btn-primary">Browse events</a>
+        </div>
+    {% else %}
+        <div class="row g-4">
+            <section class="col-lg-8" aria-labelledby="cart-items-title">
+                <h2 class="visually-hidden" id="cart-items-title">Tickets in your cart</h2>
+                <ul class="list-unstyled d-grid gap-3 mb-3" data-cart-items>
+                    {% for item in items %}
+                        {% set event = item.event %}
+                        {% set ticketType = item.ticketType %}
+                        <li class="card hg-cart-item p-3">
+                            <div class="d-flex gap-3">
+                                <div class="hg-cart-thumb position-relative flex-shrink-0">
+                                    <div class="hg-poster-fallback" aria-hidden="true">{{ event.category.name|first|upper }}</div>
+                                    {% if event.posterFilename %}
+                                        <img src="{{ asset('uploads/posters/' ~ event.posterFilename) }}" alt="" loading="lazy"
+                                             class="hg-poster-img"
+                                             data-controller="image-fallback" data-action="error->image-fallback#hide">
+                                    {% endif %}
+                                </div>
+
+                                <div class="flex-grow-1 min-w-0">
+                                    <div class="d-flex justify-content-between gap-2">
+                                        <div class="min-w-0">
+                                            <h3 class="h6 mb-1 text-truncate">
+                                                <a href="{{ path('app_event_show', {slug: event.slug}) }}" class="text-reset">{{ event.title }}</a>
+                                            </h3>
+                                            <p class="small text-body-secondary mb-1">
+                                                <time datetime="{{ event.startAt|date('c') }}">{{ event.startAt|date('D d M Y, H:i') }}</time>
+                                            </p>
+                                            <p class="small mb-0">
+                                                <span class="fw-semibold">{{ ticketType.name }}</span>
+                                                · {{ ticketType.price|price }} each
+                                                {% if item.ticketsLeft == 0 %}
+                                                    <span class="badge rounded-pill text-bg-secondary badge-sold-out ms-1">Sold out</span>
+                                                {% elseif item.quantity > item.ticketsLeft %}
+                                                    <span class="badge rounded-pill hg-badge-hot tickets-low ms-1">Only {{ item.ticketsLeft }} left</span>
+                                                {% endif %}
+                                            </p>
+                                        </div>
+                                        <p class="fw-bold hg-price mb-0 text-nowrap">{{ item.subtotal|price }}</p>
+                                    </div>
+
+                                    <div class="d-flex flex-wrap align-items-center gap-2 mt-3">
+                                        <form method="post" action="{{ path('app_cart_update', {id: ticketType.id}) }}" class="d-flex align-items-center gap-2">
+                                            <input type="hidden" name="_token" value="{{ csrf_token('cart_update_' ~ ticketType.id) }}">
+                                            <label for="cart-qty-{{ ticketType.id }}" class="visually-hidden">Quantity for {{ event.title }} ({{ ticketType.name }})</label>
+                                            <input type="number" id="cart-qty-{{ ticketType.id }}" name="quantity" value="{{ item.quantity }}" min="1" max="{{ maxQuantity }}" required class="form-control form-control-sm hg-qty">
+                                            <button type="submit" class="btn btn-outline-primary btn-sm">Update</button>
+                                        </form>
+                                        <form method="post" action="{{ path('app_cart_remove', {id: ticketType.id}) }}">
+                                            <input type="hidden" name="_token" value="{{ csrf_token('cart_remove_' ~ ticketType.id) }}">
+                                            <button type="submit" class="btn btn-link btn-sm text-danger text-decoration-none" aria-label="Remove {{ ticketType.name }} for {{ event.title }}">Remove</button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        </li>
+                    {% endfor %}
+                </ul>
+
+                <div class="d-flex justify-content-between align-items-center">
+                    <a href="{{ path('app_event_index') }}" class="fw-semibold">← Continue browsing</a>
+                    <form method="post" action="{{ path('app_cart_clear') }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token('cart_clear') }}">
+                        <button type="submit" class="btn btn-link btn-sm text-body-secondary">Empty cart</button>
+                    </form>
+                </div>
+            </section>
+
+            <aside class="col-lg-4" aria-labelledby="summary-title">
+                <div class="card hg-sticky-box p-4">
+                    <h2 class="h5 mb-3" id="summary-title">Order summary</h2>
+                    <dl class="hg-summary mb-3">
+                        {% for item in items %}
+                            <div class="d-flex justify-content-between small">
+                                <dt class="fw-normal text-body-secondary text-truncate me-2">{{ item.quantity }} × {{ item.ticketType.name }}</dt>
+                                <dd class="mb-0">{{ item.subtotal|price }}</dd>
+                            </div>
+                        {% endfor %}
+                        <div class="d-flex justify-content-between hg-summary-total">
+                            <dt>Total</dt>
+                            <dd class="mb-0 hg-price">{{ total|price }}</dd>
+                        </div>
+                    </dl>
+
+                    {# Unverified users see a disabled button. The real check is in
+                       CartController::checkout(), so removing "disabled" in DevTools
+                       only gets a flash error. #}
+                    <form method="post" action="{{ path('app_cart_checkout') }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token('cart_checkout') }}">
+                        <button type="submit" class="btn btn-primary btn-lg w-100"{% if not app.user.isVerified %} disabled{% endif %}>Confirm reservation ({{ total|price }})</button>
+                    </form>
+
+                    {% if not app.user.isVerified %}
+                        <div class="alert alert-warning small mt-3 mb-0">
+                            <p class="mb-2">Please verify your email address before booking.</p>
+                            {{ include('registration/_resend_verification.html.twig') }}
+                        </div>
+                    {% else %}
+                        <p class="small text-body-secondary text-center mt-3 mb-0"><span aria-hidden="true">🔒</span> Your reservation is confirmed instantly.</p>
+                    {% endif %}
+                </div>
+            </aside>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

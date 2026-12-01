@@ -1,0 +1,38 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Edit profile{% endblock %}
+
+{% block body %}
+<div class="container py-5 hg-narrow">
+    <nav aria-label="Breadcrumb" class="mb-3">
+        <ol class="breadcrumb small mb-0">
+            <li class="breadcrumb-item"><a href="{{ path('app_profile') }}">My profile</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Edit</li>
+        </ol>
+    </nav>
+
+    <div class="card overflow-hidden hg-profile-card">
+        <div class="hg-profile-cover hg-profile-cover-sm" aria-hidden="true"></div>
+
+        <div class="p-4 p-md-5">
+            <p class="hg-eyebrow mb-1">Account settings</p>
+            <h1 class="h3 fw-bold mb-4">Edit profile</h1>
+
+            {{ form_errors(profileForm) }}
+
+            {{ form_start(profileForm, {attr: {novalidate: 'novalidate'}}) }}
+                <div class="row g-3">
+                    <div class="col-sm-6">{{ form_row(profileForm.firstName, {attr: {autocomplete: 'given-name'}}) }}</div>
+                    <div class="col-sm-6">{{ form_row(profileForm.lastName, {attr: {autocomplete: 'family-name'}}) }}</div>
+                </div>
+                {{ form_row(profileForm.phone, {attr: {autocomplete: 'tel'}}) }}
+
+                <div class="d-flex flex-wrap gap-2 pt-3 mt-2 border-top border-secondary-subtle">
+                    <button type="submit" class="btn btn-primary px-4">Save changes</button>
+                    <a href="{{ path('app_profile') }}" class="btn btn-outline-secondary px-4">Cancel</a>
+                </div>
+            {{ form_end(profileForm) }}
+        </div>
+    </div>
+</div>
+{% endblock %}

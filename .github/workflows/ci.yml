@@ -5,6 +5,26 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+
+    # Throwaway MySQL used only by the tests. The password is not a real secret:
+    # the container is created for this job and destroyed right after.
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+
+    env:
+      # The test env adds "_test", so the tests use the database "hypegate_test".
+      DATABASE_URL: mysql://root:root@127.0.0.1:3306/hypegate?serverVersion=8.0.32&charset=utf8mb4
+
     steps:
       - uses: actions/checkout@v4
       - uses: shivammathur/setup-php@v2
@@ -16,4 +36,7 @@ jobs:
       - run: php bin/console lint:twig templates
       - run: php bin/console lint:yaml config
       - run: php bin/console lint:container
+      - run: php bin/console doctrine:database:create --env=test --if-not-exists
+      - run: php bin/console doctrine:migrations:migrate --env=test --no-interaction
+      - run: php bin/console doctrine:schema:validate --env=test
       - run: php bin/phpunit

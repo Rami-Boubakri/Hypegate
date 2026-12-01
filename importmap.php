@@ -16,6 +16,10 @@ return [
         'path' => './assets/app.js',
         'entrypoint' => true,
     ],
+    'admin-dashboard' => [
+        'path' => './assets/admin-dashboard.js',
+        'entrypoint' => true,
+    ],
     '@hotwired/stimulus' => [
         'version' => '3.2.2',
     ],
@@ -24,5 +28,21 @@ return [
     ],
     '@hotwired/turbo' => [
         'version' => '8.0.23',
+    ],
+    'bootstrap' => [
+        'version' => '5.3.9',
+    ],
+    '@popperjs/core' => [
+        'version' => '2.11.8',
+    ],
+    'bootstrap/dist/css/bootstrap.min.css' => [
+        'version' => '5.3.9',
+        'type' => 'css',
+    ],
+    'chart.js' => [
+        'version' => '4.6.2',
+    ],
+    '@kurkle/color' => [
+        'version' => '0.6.6',
     ],
 ];
