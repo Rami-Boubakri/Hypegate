@@ -60,6 +60,19 @@ final class CartController extends AbstractController
             return $this->redirectToRoute('app_event_show', ['slug' => $event->getSlug()]);
         }
 
+        $ticketsLeft = $ticketType->getTicketsLeft();
+        $inCart = $this->cart->getQuantities()[$id] ?? 0;
+        if (min($inCart + $quantity, CartService::MAX_QUANTITY) > $ticketsLeft) {
+            $this->addFlash('error', sprintf(
+                'Only %d "%s" ticket(s) left for "%s".',
+                $ticketsLeft,
+                $ticketType->getName(),
+                $event->getTitle(),
+            ));
+
+            return $this->redirectToRoute('app_event_show', ['slug' => $event->getSlug()]);
+        }
+
         $newQuantity = $this->cart->add($ticketType, $quantity);
         if ($newQuantity === CartService::MAX_QUANTITY) {
             $this->addFlash('warning', sprintf('You can book at most %d tickets per ticket type.', CartService::MAX_QUANTITY));
@@ -70,14 +83,42 @@ final class CartController extends AbstractController
     }
 
     #[Route('/update/{id}', name: 'app_cart_update', methods: ['POST'], requirements: ['id' => '\d+'])]
-    public function update(int $id, Request $request): Response
+    public function update(int $id, Request $request, TicketTypeRepository $ticketTypeRepository): Response
     {
         $this->denyUnlessValidToken('cart_update_'.$id, $request);
 
         $quantity = $this->parseQuantity($request);
         if ($quantity === null) {
             $this->addFlash('error', sprintf('Quantity must be a whole number between 1 and %d.', CartService::MAX_QUANTITY));
-        } elseif (!$this->cart->setQuantity($id, $quantity)) {
+
+            return $this->redirectToRoute('app_cart_index');
+        }
+
+        $ticketType = $ticketTypeRepository->find($id);
+        if ($ticketType !== null) {
+            $ticketsLeft = $ticketType->getTicketsLeft();
+            if ($ticketsLeft === 0) {
+                $this->addFlash('error', sprintf(
+                    '"%s" tickets for "%s" are sold out.',
+                    $ticketType->getName(),
+                    $ticketType->getEvent()->getTitle(),
+                ));
+
+                return $this->redirectToRoute('app_cart_index');
+            }
+            if ($quantity > $ticketsLeft) {
+                $this->addFlash('error', sprintf(
+                    'Only %d "%s" ticket(s) left for "%s".',
+                    $ticketsLeft,
+                    $ticketType->getName(),
+                    $ticketType->getEvent()->getTitle(),
+                ));
+
+                return $this->redirectToRoute('app_cart_index');
+            }
+        }
+
+        if (!$this->cart->setQuantity($id, $quantity)) {
             $this->addFlash('error', 'This ticket is not in your cart.');
         } else {
             $this->addFlash('success', 'Quantity updated.');
