@@ -12,6 +12,7 @@
             <link rel="stylesheet" href="{{ asset('styles/app.css') }}">
         {% endblock %}
         {% block javascripts %}
+            <meta name="csp-nonce" content="{{ app.request.attributes.get('csp_nonce') }}">
             {% block importmap %}
                 {{ importmap('app', {nonce: app.request.attributes.get('csp_nonce')}) }}
             {% endblock %}

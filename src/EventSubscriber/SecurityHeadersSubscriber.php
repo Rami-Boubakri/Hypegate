@@ -30,21 +30,31 @@ final class SecurityHeadersSubscriber implements EventSubscriberInterface
             return;
         }
 
-        $nonce = $event->getRequest()->attributes->get('csp_nonce');
+        $request = $event->getRequest();
+        $nonce = $request->attributes->get('csp_nonce');
         $scriptSource = "script-src 'self'";
+        $styleSource = "style-src 'self'";
 
         if (is_string($nonce)) {
             $scriptSource .= " 'nonce-{$nonce}'";
+            $styleSource .= " 'nonce-{$nonce}'";
         }
 
         $headers = $event->getResponse()->headers;
         $headers->set('X-Content-Type-Options', 'nosniff');
         $headers->set('X-Frame-Options', 'DENY');
         $headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
-        $headers->set('Content-Security-Policy-Report-Only', implode('; ', [
+        $headers->set('Cross-Origin-Opener-Policy', 'same-origin');
+        $headers->set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+
+        if ($request->isSecure()) {
+            $headers->set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+        }
+
+        $headers->set('Content-Security-Policy', implode('; ', [
             "default-src 'self'",
             $scriptSource,
-            "style-src 'self'",
+            $styleSource,
             "img-src 'self' data:",
             "object-src 'none'",
             "base-uri 'self'",
