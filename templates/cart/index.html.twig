@@ -21,6 +21,7 @@
                     {% for item in items %}
                         {% set event = item.event %}
                         {% set ticketType = item.ticketType %}
+                        {% set itemMax = item.ticketsLeft > 0 ? min(maxQuantity, item.ticketsLeft) : 1 %}
                         <li class="card hg-cart-item p-3">
                             <div class="d-flex gap-3">
                                 <div class="hg-cart-thumb position-relative flex-shrink-0">
@@ -46,7 +47,7 @@
                                                 · {{ ticketType.price|price }} each
                                                 {% if item.ticketsLeft == 0 %}
                                                     <span class="badge rounded-pill text-bg-secondary badge-sold-out ms-1">Sold out</span>
-                                                {% elseif item.quantity > item.ticketsLeft %}
+                                                {% elseif item.quantity > item.ticketsLeft or item.ticketsLeft <= 10 %}
                                                     <span class="badge rounded-pill hg-badge-hot tickets-low ms-1">Only {{ item.ticketsLeft }} left</span>
                                                 {% endif %}
                                             </p>
@@ -55,10 +56,24 @@
                                     </div>
 
                                     <div class="d-flex flex-wrap align-items-center gap-2 mt-3">
-                                        <form method="post" action="{{ path('app_cart_update', {id: ticketType.id}) }}" class="d-flex align-items-center gap-2">
+                                        <form method="post" action="{{ path('app_cart_update', {id: ticketType.id}) }}"
+                                              novalidate
+                                              class="d-flex align-items-center gap-2"
+                                              data-controller="quantity"
+                                              data-quantity-price-value="{{ ticketType.price }}"
+                                              data-quantity-min-value="1"
+                                              data-quantity-max-value="{{ itemMax }}">
                                             <input type="hidden" name="_token" value="{{ csrf_token('cart_update_' ~ ticketType.id) }}">
                                             <label for="cart-qty-{{ ticketType.id }}" class="visually-hidden">Quantity for {{ event.title }} ({{ ticketType.name }})</label>
-                                            <input type="number" id="cart-qty-{{ ticketType.id }}" name="quantity" value="{{ item.quantity }}" min="1" max="{{ maxQuantity }}" required class="form-control form-control-sm hg-qty">
+                                            <div class="hg-stepper">
+                                                <button type="button" class="hg-stepper-btn" data-action="click->quantity#decrement" aria-label="Decrease quantity">−</button>
+                                                <input type="number" id="cart-qty-{{ ticketType.id }}" name="quantity"
+                                                       value="{{ item.quantity }}" min="1" max="{{ itemMax }}"
+                                                       class="hg-stepper-input"
+                                                       data-quantity-target="input"
+                                                       data-action="input->quantity#updateSubtotal">
+                                                <button type="button" class="hg-stepper-btn" data-action="click->quantity#increment" aria-label="Increase quantity">+</button>
+                                            </div>
                                             <button type="submit" class="btn btn-outline-primary btn-sm">Update</button>
                                         </form>
                                         <form method="post" action="{{ path('app_cart_remove', {id: ticketType.id}) }}">
