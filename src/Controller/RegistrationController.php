@@ -24,7 +24,7 @@ class RegistrationController extends AbstractController
     }
 
     #[Route('/register', name: 'app_register')]
-    public function register(Request $request, UserPasswordHasherInterface $userPasswordHasher, EntityManagerInterface $entityManager): Response
+    public function register(Request $request, UserPasswordHasherInterface $userPasswordHasher, EntityManagerInterface $entityManager, RateLimiterFactory $registrationLimiter): Response
     {
         if ($this->getUser()) {
             return $this->redirectToRoute('app_home');
@@ -34,7 +34,20 @@ class RegistrationController extends AbstractController
         $form = $this->createForm(RegistrationFormType::class, $user);
         $form->handleRequest($request);
 
+        // Limit account creation per IP address (config/packages/rate_limiter.yaml).
+        $limiter = $registrationLimiter->create($request->getClientIp() ?? 'unknown');
+
+        if ($form->isSubmitted() && 0 === $limiter->consume(0)->getRemainingTokens()) {
+            $this->addFlash('warning', 'Too many accounts were created from your network. Please try again later.');
+
+            return $this->render('registration/register.html.twig', [
+                'registrationForm' => $form,
+            ], new Response(status: Response::HTTP_TOO_MANY_REQUESTS));
+        }
+
         if ($form->isSubmitted() && $form->isValid()) {
+            $limiter->consume(1);
+
             /** @var string $plainPassword */
             $plainPassword = $form->get('plainPassword')->getData();
 
