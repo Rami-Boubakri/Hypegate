@@ -163,10 +163,12 @@ final class ResetPasswordController extends AbstractController
         $email = (new TemplatedEmail())
             ->from(new Address('no-reply@hypegate.local', 'Hypegate'))
             ->to((string) $user->getEmail())
-            ->subject('Your password reset request')
+            ->subject('Reset your password — Hypegate')
             ->htmlTemplate('reset_password/email.html.twig')
+            ->textTemplate('reset_password/email.txt.twig')
             ->context([
                 'resetToken' => $resetToken,
+                'firstName' => $user->getFirstName(),
             ])
         ;
 

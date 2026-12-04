@@ -25,13 +25,17 @@ class EmailVerifier
         $signatureComponents = $this->verifyEmailHelper->generateSignature(
             $verifyEmailRouteName,
             (string) $user->getId(),
-            (string) $user->getEmail()
+            (string) $user->getEmail(),
+            // The user id travels in the signed URL so the link also works
+            // when the user is not logged in (it is covered by the signature).
+            ['id' => $user->getId()]
         );
 
         $context = $email->getContext();
         $context['signedUrl'] = $signatureComponents->getSignedUrl();
         $context['expiresAtMessageKey'] = $signatureComponents->getExpirationMessageKey();
         $context['expiresAtMessageData'] = $signatureComponents->getExpirationMessageData();
+        $context['firstName'] = $user->getFirstName();
 
         $email->context($context);
 
@@ -44,8 +48,9 @@ class EmailVerifier
             (new TemplatedEmail())
                 ->from(new Address('no-reply@hypegate.local', 'Hypegate'))
                 ->to((string) $user->getEmail())
-                ->subject('Please Confirm your Email')
+                ->subject('Confirm your email — Hypegate')
                 ->htmlTemplate('registration/confirmation_email.html.twig')
+                ->textTemplate('registration/confirmation_email.txt.twig')
         );
     }
 
