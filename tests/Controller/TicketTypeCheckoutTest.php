@@ -90,6 +90,25 @@ class TicketTypeCheckoutTest extends WebTestCase
         $this->assertSame('3', $crawler->filter('#quantity-'.$this->vip->getId())->attr('max'));
     }
 
+    public function testEventPageQuantityStepperMatchesCartMarkup(): void
+    {
+        $this->client->loginUser($this->john);
+        $crawler = $this->client->request('GET', '/events/tunis-jazz-night');
+        $this->assertResponseIsSuccessful();
+
+        $form = $crawler->filter(sprintf('form[action="/cart/add/%d"]', $this->standard->getId()));
+        $this->assertCount(1, $form);
+        $this->assertTrue($form->getNode(0)->hasAttribute('novalidate'));
+        $this->assertSame('quantity', $form->attr('data-controller'));
+        $this->assertSame('1', $form->attr('data-quantity-min-value'));
+        $this->assertSame('10', $form->attr('data-quantity-max-value'));
+        $this->assertSame('25000', $form->attr('data-quantity-price-value'));
+        $this->assertCount(1, $form->filter('input.hg-stepper-input[data-quantity-target="input"]'));
+        $this->assertCount(0, $form->filter('.hg-qty'));
+        $this->assertCount(1, $form->filter('button.hg-stepper-btn[data-action="click->quantity#decrement"]'));
+        $this->assertCount(1, $form->filter('button.hg-stepper-btn[data-action="click->quantity#increment"]'));
+    }
+
     public function testEventWithoutTicketTypesIsNotBookable(): void
     {
         $this->client->loginUser($this->john);

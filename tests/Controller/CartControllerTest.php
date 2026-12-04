@@ -314,6 +314,27 @@ class CartControllerTest extends WebTestCase
         $this->assertStringContainsString('Your cart is empty.', $emptyCart->text());
     }
 
+    public function testRemoveAndEmptyCartFormsUseConfirmController(): void
+    {
+        $this->client->loginUser($this->john);
+        $this->addViaForm($this->jazzStandard, 2);
+        $crawler = $this->client->request('GET', '/cart');
+        $this->assertResponseIsSuccessful();
+
+        $remove = $crawler->filter(sprintf('form[action="/cart/remove/%d"]', $this->jazzStandard->getId()));
+        $this->assertCount(1, $remove);
+        $this->assertSame('confirm', $remove->attr('data-controller'));
+        $this->assertSame('submit->confirm#ask', $remove->attr('data-action'));
+        $this->assertNotEmpty($remove->attr('data-confirm-message-value'));
+        $this->assertSame('Yes, remove', $remove->attr('data-confirm-confirm-label-value'));
+
+        $clear = $crawler->filter('form[action="/cart/clear"]');
+        $this->assertCount(1, $clear);
+        $this->assertSame('confirm', $clear->attr('data-controller'));
+        $this->assertSame('submit->confirm#ask', $clear->attr('data-action'));
+        $this->assertSame('Yes, empty cart', $clear->attr('data-confirm-confirm-label-value'));
+    }
+
     private function addViaForm(TicketType $ticketType, int $quantity): void
     {
         $eventCrawler = $this->client->request('GET', '/events/'.$ticketType->getEvent()->getSlug());

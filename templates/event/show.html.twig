@@ -75,6 +75,7 @@
                                                 {% if event.endAt > date() and not ticketType.soldOut and app.user %}
                                                     <form method="post"
                                                           action="{{ path('app_cart_add', {id: ticketType.id}) }}"
+                                                          novalidate
                                                           class="d-inline-flex align-items-center justify-content-end gap-2 flex-nowrap"
                                                           data-controller="quantity"
                                                           data-quantity-min-value="1"
@@ -83,7 +84,7 @@
                                                         <input type="hidden" name="_token" value="{{ csrf_token('cart_add_' ~ ticketType.id) }}">
                                                         <label for="quantity-{{ ticketType.id }}" class="visually-hidden">Tickets</label>
                                                         <div class="hg-stepper">
-                                                            <button type="button" class="hg-stepper-btn" data-action="quantity#decrement" aria-label="Decrease quantity">−</button>
+                                                            <button type="button" class="hg-stepper-btn" data-action="click->quantity#decrement" aria-label="Decrease quantity">−</button>
                                                             <input type="number"
                                                                    id="quantity-{{ ticketType.id }}"
                                                                    name="quantity"
@@ -92,8 +93,8 @@
                                                                    max="{{ min(constant('App\\Service\\CartService::MAX_QUANTITY'), ticketType.ticketsLeft) }}"
                                                                    data-quantity-target="input"
                                                                    data-action="input->quantity#updateSubtotal"
-                                                                   class="form-control form-control-sm hg-qty" required>
-                                                            <button type="button" class="hg-stepper-btn" data-action="quantity#increment" aria-label="Increase quantity">+</button>
+                                                                   class="hg-stepper-input">
+                                                            <button type="button" class="hg-stepper-btn" data-action="click->quantity#increment" aria-label="Increase quantity">+</button>
                                                         </div>
                                                         <span class="small text-body-secondary text-nowrap" data-quantity-target="subtotal"></span>
                                                         <button type="submit" class="btn btn-primary btn-sm px-3 text-nowrap">Add to cart</button>

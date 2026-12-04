@@ -76,7 +76,12 @@
                                             </div>
                                             <button type="submit" class="btn btn-outline-primary btn-sm">Update</button>
                                         </form>
-                                        <form method="post" action="{{ path('app_cart_remove', {id: ticketType.id}) }}">
+                                        <form method="post" action="{{ path('app_cart_remove', {id: ticketType.id}) }}"
+                                              data-controller="confirm"
+                                              data-confirm-title-value="Remove this ticket?"
+                                              data-confirm-message-value="Remove {{ ticketType.name }} for &quot;{{ event.title }}&quot; from your cart?"
+                                              data-confirm-confirm-label-value="Yes, remove"
+                                              data-action="submit->confirm#ask">
                                             <input type="hidden" name="_token" value="{{ csrf_token('cart_remove_' ~ ticketType.id) }}">
                                             <button type="submit" class="btn btn-link btn-sm text-danger text-decoration-none" aria-label="Remove {{ ticketType.name }} for {{ event.title }}">Remove</button>
                                         </form>
@@ -89,7 +94,12 @@
 
                 <div class="d-flex justify-content-between align-items-center">
                     <a href="{{ path('app_event_index') }}" class="fw-semibold">← Continue browsing</a>
-                    <form method="post" action="{{ path('app_cart_clear') }}">
+                    <form method="post" action="{{ path('app_cart_clear') }}"
+                          data-controller="confirm"
+                          data-confirm-title-value="Empty your cart?"
+                          data-confirm-message-value="This will remove every ticket from your cart."
+                          data-confirm-confirm-label-value="Yes, empty cart"
+                          data-action="submit->confirm#ask">
                         <input type="hidden" name="_token" value="{{ csrf_token('cart_clear') }}">
                         <button type="submit" class="btn btn-link btn-sm text-body-secondary">Empty cart</button>
                     </form>
