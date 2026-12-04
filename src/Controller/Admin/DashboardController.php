@@ -37,7 +37,10 @@ class DashboardController extends AbstractDashboardController
         // Loaded on every EasyAdmin page. The layout override passes the
         // project CSP nonce into importmap() so the inline importmap is allowed.
         return Assets::new()
-            ->addAssetMapperEntry('admin');
+            ->addAssetMapperEntry('admin')
+            // A plain stylesheet link: importing CSS from admin.js would need a
+            // data: URL module, which the CSP (script-src 'self' + nonce) blocks.
+            ->addCssFile('styles/confirm.css');
     }
 
     public function configureMenuItems(): iterable
