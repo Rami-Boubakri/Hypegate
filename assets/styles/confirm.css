@@ -1,0 +1,87 @@
+/* ==========================================================================
+   Custom Glassmorphic Confirm Modal (confirm_controller.js)
+   ========================================================================== */
+.hg-confirm-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 2050;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    background: rgba(5, 6, 15, 0.72);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    animation: hg-confirm-fade 0.16s ease-out;
+}
+
+.hg-confirm-dialog {
+    width: 100%;
+    max-width: 420px;
+    padding: 1.75rem;
+    border-radius: 1.15rem;
+    background: var(--hg-surface, #131224);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(168, 85, 247, 0.18);
+    text-align: center;
+    animation: hg-confirm-pop 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-bs-theme="light"] .hg-confirm-backdrop {
+    background: rgba(15, 23, 42, 0.45);
+}
+
+[data-bs-theme="light"] .hg-confirm-dialog {
+    background: #ffffff;
+    border-color: rgba(15, 23, 42, 0.1);
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.18);
+}
+
+.hg-confirm-icon {
+    width: 3rem;
+    height: 3rem;
+    margin: 0 auto 1rem;
+    border-radius: 999px;
+    display: grid;
+    place-items: center;
+    font-size: 1.35rem;
+    color: #fb7185;
+    background: rgba(244, 63, 94, 0.14);
+    border: 1px solid rgba(244, 63, 94, 0.35);
+}
+
+.hg-confirm-title {
+    font-size: 1.15rem;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+}
+
+.hg-confirm-message {
+    font-size: 0.94rem;
+    color: var(--bs-secondary-color);
+    margin-bottom: 1.5rem;
+    line-height: 1.5;
+}
+
+.hg-confirm-actions {
+    display: flex;
+    gap: 0.75rem;
+    justify-content: center;
+}
+
+.hg-confirm-actions .btn {
+    flex: 1 1 0;
+    font-weight: 600;
+    padding: 0.55rem 1rem;
+    border-radius: 0.65rem;
+}
+
+@keyframes hg-confirm-fade {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes hg-confirm-pop {
+    from { opacity: 0; transform: scale(0.95) translateY(6px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+}

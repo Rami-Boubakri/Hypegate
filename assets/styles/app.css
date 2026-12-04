@@ -215,6 +215,10 @@ h1, h2, h3, h4, .navbar-brand {
   background: var(--hg-surface);
   border: 1px solid var(--hg-border);
   box-shadow: 0 6px 18px rgba(0, 0, 0, .25);
+  height: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
 
 .hg-date-day { display: block; font-weight: 700; font-size: 1.15rem; }
@@ -346,17 +350,6 @@ h1, h2, h3, h4, .navbar-brand {
 
 .hg-poster-badges,
 .hg-date-chip { z-index: 1; }
-
-.hg-date-chip {
-  position: absolute;
-  height: auto;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  line-height: 1.1;
-}
-
-.hg-date-month { display: block; }
 
 /* Home */
 .hg-hero {

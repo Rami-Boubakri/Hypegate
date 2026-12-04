@@ -38,7 +38,7 @@ class Event
 
     // Price in millimes. Zero represents a free event.
     #[ORM\Column]
-    #[Assert\NotNull]
+    #[Assert\NotNull(message: 'Please enter a price.')]
     #[Assert\PositiveOrZero]
     private ?int $price = null;
 
@@ -47,11 +47,11 @@ class Event
     private ?string $posterFilename = null;
 
     #[ORM\Column]
-    #[Assert\NotNull]
+    #[Assert\NotNull(message: 'Please choose a start date.')]
     private ?\DateTimeImmutable $startAt = null;
 
     #[ORM\Column]
-    #[Assert\NotNull]
+    #[Assert\NotNull(message: 'Please choose an end date.')]
     #[Assert\GreaterThan(
         propertyPath: 'startAt',
         message: 'The event must end after it starts.',
@@ -135,7 +135,9 @@ class Event
         return $this->price;
     }
 
-    public function setPrice(int $price): static
+    // Nullable on purpose: an emptied form field must end as a validation
+    // error (NotNull below), not as a TypeError (HTTP 500) in the setter.
+    public function setPrice(?int $price): static
     {
         $this->price = $price;
 
@@ -147,8 +149,17 @@ class Event
         return $this->posterFilename;
     }
 
-    public function setPosterFilename(string $posterFilename): static
+    /**
+     * A poster is required, so null never clears it. EasyAdmin sends null when
+     * an event is saved without a new upload and the current file is missing
+     * on disk; the stored filename is kept instead of failing with a 500.
+     */
+    public function setPosterFilename(?string $posterFilename): static
     {
+        if (null === $posterFilename || '' === $posterFilename) {
+            return $this;
+        }
+
         $this->posterFilename = $posterFilename;
 
         return $this;
@@ -159,7 +170,9 @@ class Event
         return $this->startAt;
     }
 
-    public function setStartAt(\DateTimeImmutable $startAt): static
+    // Nullable on purpose: an emptied form field must end as a validation
+    // error (NotNull below), not as a TypeError (HTTP 500) in the setter.
+    public function setStartAt(?\DateTimeImmutable $startAt): static
     {
         $this->startAt = $startAt;
 
@@ -171,7 +184,9 @@ class Event
         return $this->endAt;
     }
 
-    public function setEndAt(\DateTimeImmutable $endAt): static
+    // Nullable on purpose: an emptied form field must end as a validation
+    // error (NotNull below), not as a TypeError (HTTP 500) in the setter.
+    public function setEndAt(?\DateTimeImmutable $endAt): static
     {
         $this->endAt = $endAt;
 

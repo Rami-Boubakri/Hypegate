@@ -1,0 +1,11 @@
+{% extends '@!EasyAdmin/layout.html.twig' %}
+
+{# EasyAdmin's own importmap() call uses csp_nonce(), which this project does
+   not provide. Reuse the nonce from SecurityHeadersSubscriber so the inline
+   importmap is allowed by the strict CSP. #}
+{% block importmap %}
+    {% set entries = ea.assets.assetMapperAssets|map(asset => asset.value) %}
+    {% if entries is not empty %}
+        {{ importmap(entries, {nonce: app.request.attributes.get('csp_nonce')}) }}
+    {% endif %}
+{% endblock %}

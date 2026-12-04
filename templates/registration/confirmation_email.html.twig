@@ -1,11 +1,16 @@
-<h1>Hi! Please confirm your email!</h1>
+{% extends 'emails/_layout.html.twig' %}
 
-<p>
-    Please confirm your email address by clicking the following link: <br><br>
-    <a href="{{ signedUrl|raw }}">Confirm my Email</a>.
-    This link will expire in {{ expiresAtMessageKey|trans(expiresAtMessageData, 'VerifyEmailBundle') }}.
-</p>
+{# Button link: a plain variable, escaped once by the layout. #}
+{% set action_url = signedUrl %}
 
-<p>
-    Cheers!
-</p>
+{% block title %}Confirm your email{% endblock %}
+{% block preheader %}Confirm your Hypegate email address to start booking tickets.{% endblock %}
+{% block heading %}Confirm your email{% endblock %}
+
+{% block content %}
+    <p style="margin:0 0 12px;">Hi{% if firstName|default('') is not empty %} {{ firstName }}{% endif %},</p>
+    <p style="margin:0 0 12px;">Thanks for creating a Hypegate account. Please confirm your email address so you can book tickets.</p>
+    <p style="margin:0;">This link will expire in {{ expiresAtMessageKey|trans(expiresAtMessageData, 'VerifyEmailBundle') }}.</p>
+{% endblock %}
+
+{% block action_label %}Confirm my email{% endblock %}

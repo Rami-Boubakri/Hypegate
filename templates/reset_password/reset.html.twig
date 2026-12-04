@@ -1,15 +1,28 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Reset your password{% endblock %}
+{% block title %}Choose a new password{% endblock %}
 
 {% block body %}
-    <h1>Reset your password</h1>
+<div class="container py-5">
+    <div class="row g-0 card hg-auth overflow-hidden flex-row">
+        {{ include('security/_auth_aside.html.twig', {headline: 'Pick a strong password and get back to the hype.'}) }}
 
-    {{ form_errors(resetForm) }}
+        <div class="col-lg-6 p-4 p-md-5">
+            <h1 class="h3 fw-bold mb-1">Choose a new password</h1>
+            <p class="text-body-secondary mb-4">Use at least 12 characters. Avoid passwords you use elsewhere.</p>
 
-    {{ form_start(resetForm) }}
-        {{ form_row(resetForm.plainPassword.first) }}
-        {{ form_row(resetForm.plainPassword.second) }}
-        <button class="btn btn-primary">Reset password</button>
-    {{ form_end(resetForm) }}
+            {{ form_errors(resetForm) }}
+
+            {{ form_start(resetForm, {attr: {'data-controller': 'password-visibility', novalidate: 'novalidate'}}) }}
+                {{ form_row(resetForm.plainPassword.first, {attr: {autocomplete: 'new-password', autofocus: 'autofocus'}}) }}
+                {{ form_row(resetForm.plainPassword.second, {attr: {autocomplete: 'new-password'}}) }}
+
+                <button type="button" class="btn btn-link btn-sm px-0 mb-3" aria-pressed="false"
+                        data-password-visibility-target="button" data-action="password-visibility#toggle">Show password</button>
+
+                <button type="submit" class="btn btn-primary btn-lg w-100">Reset password</button>
+            {{ form_end(resetForm) }}
+        </div>
+    </div>
+</div>
 {% endblock %}

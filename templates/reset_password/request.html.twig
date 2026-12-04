@@ -3,21 +3,26 @@
 {% block title %}Reset your password{% endblock %}
 
 {% block body %}
-    <h1>Reset your password</h1>
+<div class="container py-5">
+    <div class="row g-0 card hg-auth overflow-hidden flex-row">
+        {{ include('security/_auth_aside.html.twig', {headline: 'Locked out? We will get you back in.'}) }}
 
-    {{ form_errors(requestForm) }}
+        <div class="col-lg-6 p-4 p-md-5">
+            <h1 class="h3 fw-bold mb-1">Reset your password</h1>
+            <p class="text-body-secondary mb-4">Remembered it? <a href="{{ path('app_login') }}">Back to login</a></p>
 
-    {{ form_start(requestForm) }}
-        {{ form_row(requestForm.email) }}
-        <div>
-            <small>
-                Enter your email address, and we will send you a
-                link to reset your password.
-            </small>
+            {{ form_errors(requestForm) }}
+
+            {{ form_start(requestForm, {attr: {novalidate: 'novalidate'}}) }}
+                {{ form_row(requestForm.email, {
+                    label: 'Email',
+                    attr: {autocomplete: 'email', autofocus: 'autofocus', class: 'form-control-lg'},
+                    help: 'Enter your email address and we will send you a link to reset your password.'
+                }) }}
+
+                <button type="submit" class="btn btn-primary btn-lg w-100">Send password reset email</button>
+            {{ form_end(requestForm) }}
         </div>
-
-        <button class="btn btn-primary">Send password reset email</button>
-    {{ form_end(requestForm) }}
-
-    <p><a href="{{ path('app_login') }}">Back to login</a></p>
+    </div>
+</div>
 {% endblock %}

@@ -4,6 +4,7 @@ namespace App\Controller\Admin;
 
 use App\Repository\ReservationRepository;
 use EasyCorp\Bundle\EasyAdminBundle\Attribute\AdminDashboard;
+use EasyCorp\Bundle\EasyAdminBundle\Config\Assets;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Dashboard;
 use EasyCorp\Bundle\EasyAdminBundle\Config\MenuItem;
 use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractDashboardController;
@@ -29,6 +30,14 @@ class DashboardController extends AbstractDashboardController
     {
         return Dashboard::new()
             ->setTitle('Events Platform');
+    }
+
+    public function configureAssets(): Assets
+    {
+        // Loaded on every EasyAdmin page. The layout override passes the
+        // project CSP nonce into importmap() so the inline importmap is allowed.
+        return Assets::new()
+            ->addAssetMapperEntry('admin');
     }
 
     public function configureMenuItems(): iterable

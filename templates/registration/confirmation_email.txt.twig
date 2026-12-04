@@ -1,0 +1,10 @@
+Hi{% if firstName|default('') is not empty %} {{ firstName }}{% endif %},
+
+Thanks for creating a Hypegate account. Please confirm your email address so you can book tickets:
+
+{{ signedUrl }}
+
+This link will expire in {{ expiresAtMessageKey|trans(expiresAtMessageData, 'VerifyEmailBundle') }}.
+
+— Hypegate
+Student project, demo data only. You received this email because an account on Hypegate used this address.
