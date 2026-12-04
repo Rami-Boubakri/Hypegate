@@ -57,7 +57,7 @@
                                 <a data-tour="cart" class="nav-link hg-cart-pill {{ route starts with 'app_cart' ? 'active' }}" {{ route starts with 'app_cart' ? 'aria-current="page"' }} href="{{ path('app_cart_index') }}">
                                     <span aria-hidden="true">🛒</span>
                                     <span>Cart</span>
-                                    {% set count = cart_count() %}
+                                    {% set count = skip_cart_count|default(false) ? 0 : cart_count() %}
                                     {% if count > 0 %}
                                         <span class="hg-cart-badge" aria-label="{{ count }} items in cart">{{ count }}</span>
                                     {% endif %}
@@ -108,7 +108,7 @@
         <main id="main-content" tabindex="-1">
             <div class="container mt-3">
                 {% for type, messages in app.flashes %}
-                    {% set alert = {success: 'success', error: 'danger', warning: 'warning', info: 'info'}[type] ?? 'secondary' %}
+                    {% set alert = {success: 'success', error: 'danger', danger: 'danger', verify_email_error: 'danger', reset_password_error: 'danger', warning: 'warning', info: 'info'}[type] ?? 'secondary' %}
                     {% for message in messages %}
                         <div class="flash flash-{{ type }} alert alert-{{ alert }} alert-dismissible fade show" role="alert">
                             {{ message }}

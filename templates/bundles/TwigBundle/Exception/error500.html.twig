@@ -1,0 +1,15 @@
+{% extends 'base.html.twig' %}
+
+{# A server error may be caused by the database: do not read the cart (it queries the DB) in the layout. #}
+{% set skip_cart_count = true %}
+
+{% block title %}Something went wrong{% endblock %}
+
+{% block body %}
+    {{ include('bundles/TwigBundle/Exception/_error_page.html.twig', {
+        code: 500,
+        emoji: '🛠️',
+        heading: 'We hit a wrong note.',
+        message: 'Something went wrong on our side. It is not your fault. Please try again in a moment.'
+    }) }}
+{% endblock %}

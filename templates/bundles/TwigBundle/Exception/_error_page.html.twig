@@ -1,0 +1,15 @@
+{# Shared body for every themed error page. Needs: code, emoji, heading, message. Static content only: no DB access, no exception message shown. #}
+<section class="hg-hero">
+    <div class="hg-hero-orb hg-hero-orb-1" aria-hidden="true"></div>
+    <div class="hg-hero-orb hg-hero-orb-2" aria-hidden="true"></div>
+    <div class="container position-relative py-5 text-center hg-narrow">
+        <p class="hg-eyebrow mb-2"><span aria-hidden="true">{{ emoji }}</span> Error {{ code }}</p>
+        <p class="display-1 fw-bold hg-brand mb-2" aria-hidden="true">{{ code }}</p>
+        <h1 class="display-6 fw-bold mb-3">{{ heading }}</h1>
+        <p class="lead text-body-secondary mb-4">{{ message }}</p>
+        <div class="d-flex flex-wrap justify-content-center gap-2 pb-4">
+            <a href="{{ path('app_home') }}" class="btn btn-primary btn-lg">Back to home</a>
+            <a href="{{ path('app_event_index') }}" class="btn btn-outline-secondary btn-lg">Browse events</a>
+        </div>
+    </div>
+</section>
