@@ -95,7 +95,9 @@ class Venue
         return $this->capacity;
     }
 
-    public function setCapacity(int $capacity): static
+    // Nullable on purpose: an emptied form field must end as a validation
+    // error (NotNull below), not as a TypeError (HTTP 500) in the setter.
+    public function setCapacity(?int $capacity): static
     {
         $this->capacity = $capacity;
 
