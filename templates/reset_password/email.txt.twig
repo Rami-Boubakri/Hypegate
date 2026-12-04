@@ -1,0 +1,12 @@
+Hi{% if firstName|default('') is not empty %} {{ firstName }}{% endif %},
+
+We received a request to reset the password for your Hypegate account. If this was you, open this link to choose a new password:
+
+{{ url('app_reset_password', {token: resetToken.token}) }}
+
+This link will expire in {{ resetToken.expirationMessageKey|trans(resetToken.expirationMessageData, 'ResetPasswordBundle') }}.
+
+If you did not ask to reset your password, you can ignore this email.
+
+— Hypegate
+Student project, demo data only. You received this email because an account on Hypegate used this address.
