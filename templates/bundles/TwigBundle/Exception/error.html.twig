@@ -1,0 +1,15 @@
+{% extends 'base.html.twig' %}
+
+{# Generic fallback (400, 405, 429, 503...). Do not read the cart (it queries the DB) in the layout. #}
+{% set skip_cart_count = true %}
+
+{% block title %}Something went wrong{% endblock %}
+
+{% block body %}
+    {{ include('bundles/TwigBundle/Exception/_error_page.html.twig', {
+        code: status_code,
+        emoji: '⚠️',
+        heading: 'Something is not right.',
+        message: 'We could not complete your request. Please go back and try again.'
+    }) }}
+{% endblock %}

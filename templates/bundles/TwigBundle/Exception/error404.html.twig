@@ -1,0 +1,12 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Page not found{% endblock %}
+
+{% block body %}
+    {{ include('bundles/TwigBundle/Exception/_error_page.html.twig', {
+        code: 404,
+        emoji: '🔍',
+        heading: 'This page left the venue.',
+        message: 'We could not find what you were looking for. The link may be broken, or the event may no longer exist.'
+    }) }}
+{% endblock %}

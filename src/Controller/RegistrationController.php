@@ -45,7 +45,7 @@ class RegistrationController extends AbstractController
             // generate a signed url and email it to the user
             $this->emailVerifier->sendRegistrationConfirmation($user);
 
-            // do anything else you need here, like send an email
+            $this->addFlash('success', 'Your account was created. Check your inbox to confirm your email, then sign in.');
 
             return $this->redirectToRoute('app_login');
         }

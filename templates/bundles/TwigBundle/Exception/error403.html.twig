@@ -1,0 +1,12 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Access denied{% endblock %}
+
+{% block body %}
+    {{ include('bundles/TwigBundle/Exception/_error_page.html.twig', {
+        code: 403,
+        emoji: '🚫',
+        heading: 'This area is backstage.',
+        message: 'You do not have permission to see this page. If you think this is a mistake, try logging in with another account.'
+    }) }}
+{% endblock %}
