@@ -381,6 +381,30 @@ class ReservationCrudControllerTest extends WebTestCase
         $this->assertStringContainsString('Standard', $crawler->filter('table')->last()->text());
     }
 
+    public function testAdminCancelFormUsesConfirmControllerAndLoadsAdminEntrypoint(): void
+    {
+        $this->client->loginUser($this->admin);
+        $id = (int) $this->johnConfirmed->getId();
+        $cancelAction = sprintf('/admin/reservation/%d/cancel', $id);
+
+        foreach (['/admin/reservation', '/admin/reservation/'.$id] as $url) {
+            $crawler = $this->client->request('GET', $url);
+            $this->assertResponseIsSuccessful();
+
+            $form = $crawler->filter(sprintf('form[action*="%s"]', $cancelAction));
+            $this->assertGreaterThan(0, $form->count(), 'Expected a cancel form on '.$url);
+            $this->assertSame('confirm', $form->attr('data-controller'));
+            $this->assertSame('submit->confirm#ask', $form->attr('data-action'));
+            $this->assertStringContainsString('EVT-JOHN24', (string) $form->attr('data-confirm-message-value'));
+            $this->assertSame('Yes, cancel', $form->attr('data-confirm-confirm-label-value'));
+
+            $html = $this->client->getResponse()->getContent();
+            $this->assertIsString($html);
+            $this->assertMatchesRegularExpression('/["\']admin["\']/', $html);
+            $this->assertStringContainsString('confirm_controller', $html);
+        }
+    }
+
     private function soldInDatabase(): int
     {
         return (int) $this->em->getConnection()->fetchOne('SELECT sold FROM ticket_type WHERE id = ?', [$this->standard->getId()]);

@@ -8,7 +8,15 @@
     {% if 'ROLE_ADMIN' not in customer.roles %}
         <form method="post"
               action="{{ path('admin_customer_status', {id: customer.id}) }}"
-              class="mt-3">
+              class="mt-3"
+              data-controller="confirm"
+              data-confirm-title-value="{{ customer.enabled ? 'Disable this account?' : 'Enable this account?' }}"
+              data-confirm-message-value="{{ customer.enabled
+                  ? 'Disable ' ~ customer.email ~ '? They will not be able to sign in until the account is enabled again.'
+                  : 'Enable ' ~ customer.email ~ '? They will be able to sign in again.' }}"
+              data-confirm-confirm-label-value="{{ customer.enabled ? 'Yes, disable' : 'Yes, enable' }}"
+              data-confirm-cancel-label-value="Cancel"
+              data-action="submit->confirm#ask">
             <input type="hidden" name="_token"
                    value="{{ csrf_token('customer-status-' ~ customer.id) }}">
             <input type="hidden" name="enabled"

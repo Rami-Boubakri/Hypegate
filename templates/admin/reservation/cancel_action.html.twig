@@ -1,5 +1,11 @@
 {% if entity.instance is not null %}
-    <form method="post" action="{{ action.linkUrl }}" class="d-inline">
+    <form method="post" action="{{ action.linkUrl }}" class="d-inline"
+          data-controller="confirm"
+          data-confirm-title-value="Cancel this reservation?"
+          data-confirm-message-value="Cancel reservation {{ entity.instance.reference }}? Its tickets will be released. This cannot be undone."
+          data-confirm-confirm-label-value="Yes, cancel"
+          data-confirm-cancel-label-value="Keep it"
+          data-action="submit->confirm#ask">
         <input type="hidden" name="_token" value="{{ csrf_token('admin_cancel_reservation_' ~ entity.instance.id) }}">
         <button type="submit" class="btn btn-danger btn-sm">
             {% if action.icon %}<i class="{{ action.icon }}"></i> {% endif %}{{ action.label|trans }}
