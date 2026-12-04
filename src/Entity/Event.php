@@ -147,8 +147,17 @@ class Event
         return $this->posterFilename;
     }
 
-    public function setPosterFilename(string $posterFilename): static
+    /**
+     * A poster is required, so null never clears it. EasyAdmin sends null when
+     * an event is saved without a new upload and the current file is missing
+     * on disk; the stored filename is kept instead of failing with a 500.
+     */
+    public function setPosterFilename(?string $posterFilename): static
     {
+        if (null === $posterFilename || '' === $posterFilename) {
+            return $this;
+        }
+
         $this->posterFilename = $posterFilename;
 
         return $this;

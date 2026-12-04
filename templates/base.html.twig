@@ -42,15 +42,15 @@
                             </li>
                             {% if is_granted('ROLE_USER') %}
                                 <li class="nav-item">
-                                    <a data-tour="tickets" class="nav-link {{ route starts with 'app_reservation' ? 'active' }}" href="{{ path('app_reservation_index') }}">My tickets</a>
+                                    <a data-tour="tickets" class="nav-link {{ route starts with 'app_reservation' ? 'active' }}" {{ route starts with 'app_reservation' ? 'aria-current="page"' }} href="{{ path('app_reservation_index') }}">My tickets</a>
                                 </li>
                             {% endif %}
                         </ul>
 
                         <ul class="navbar-nav align-items-lg-center gap-lg-2">
                             <li class="nav-item">
-                                <button type="button" class="nav-link" data-action="tour#start" title="Take a quick interactive tour">
-                                    ✨ Tour
+                                <button type="button" class="nav-link" data-action="tour#start" title="Take a quick interactive tour" aria-label="Start the interactive tour">
+                                    <span aria-hidden="true">✨</span> Tour
                                 </button>
                             </li>
                             <li class="nav-item">
