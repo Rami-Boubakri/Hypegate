@@ -20,7 +20,7 @@ class TicketType
     private ?string $name = null;
 
     #[ORM\Column]
-    #[Assert\NotNull]
+    #[Assert\NotNull(message: 'Please enter a quantity.')]
     #[Assert\Positive]
     private ?int $quantity = null;
 
@@ -40,7 +40,7 @@ class TicketType
     // Price of one ticket in millimes (25000 = 25.000 TND), the same unit as
     // Event::$price and ReservationItem::$unitPrice. Zero means a free ticket.
     #[ORM\Column]
-    #[Assert\NotNull]
+    #[Assert\NotNull(message: 'Please enter a price.')]
     #[Assert\PositiveOrZero]
     private ?int $price = null;
 
@@ -66,7 +66,9 @@ class TicketType
         return $this->quantity;
     }
 
-    public function setQuantity(int $quantity): static
+    // Nullable on purpose: an emptied form field must end as a validation
+    // error (NotNull below), not as a TypeError (HTTP 500) in the setter.
+    public function setQuantity(?int $quantity): static
     {
         $this->quantity = $quantity;
 
@@ -102,7 +104,9 @@ class TicketType
         return $this->price;
     }
 
-    public function setPrice(int $price): static
+    // Nullable on purpose: an emptied form field must end as a validation
+    // error (NotNull below), not as a TypeError (HTTP 500) in the setter.
+    public function setPrice(?int $price): static
     {
         $this->price = $price;
 
